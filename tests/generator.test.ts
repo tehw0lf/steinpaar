@@ -26,6 +26,21 @@ test("Erstdeals sind für feste Seeds unverändert", () => {
   }
 });
 
+test("jedes Layout liefert für einen festen Seed denselben Deal", () => {
+  const expected = [
+    ["garten", "59116bf5c8ada526"],
+    ["pagode", "91877ba0987f26aa"],
+    ["bruecke", "a16d7e669af07c4a"],
+    ["terrassen", "65c4a99c8da344a7"],
+    ["hof", "33c44e3b22364f60"],
+    ["festung", "96b4ec983ea6f06d"],
+  ];
+  for (const [id, hash] of expected) {
+    const deal = JSON.stringify(generateDeal(getLayout(id), 42, 0.5));
+    assert.equal(createHash("sha256").update(deal).digest("hex").slice(0, 16), hash, id);
+  }
+});
+
 /** Vollständige Suche: lässt sich die Form in freien Paaren abräumen? */
 function exhaustive(layout: Layout, removed: boolean[], seen = new Map<string, boolean>()): boolean {
   if (removed.every(Boolean)) return true;

@@ -36,12 +36,18 @@ The UI changes a game only through the `GameAdapter` interface. It reads
   version mismatch. `tests/generator.test.ts` pins deals for fixed seeds.
 - The engine has no clock: every action carries `at`, the milliseconds played.
 - `status.ts` decides between playing, stuck, won and lost.
-- `src/lib/progression/` – level table and scoring, pure and derived from the
-  state. Saved games store difficulty and budget, so tuning the table does not
-  break them. Par time and slip limit are read from the table.
-- `src/lib/adapter/local.ts` – runs the engine in the browser, keeps the clock
-  and autosaves. Storage may be unavailable; the game must keep working then.
-  A change of the save format needs a migration and a test for the old one.
+- `src/lib/progression/` – pure: `catalog.ts` (campaign as data), `levels.ts`
+  (free play), `profile.ts` (unlocks, XP, bonuses), `scoring.ts`. Saved games
+  store difficulty and budget, so tuning does not break them. Par time and slip
+  limit are read from the tables.
+- `src/lib/storage/` – one document holds profile and running game, so a bonus
+  leaves the inventory in the same write that uses it. Progress is never dropped
+  silently: an unreadable document is backed up, a newer schema is not written.
+  Validate everything read from storage in `schema.ts`.
+- `src/lib/adapter/local.ts` – runs the engine in the browser, keeps the clock,
+  autosaves and books each campaign win exactly once. Storage may be unavailable;
+  the game must keep working then. A change of the save format needs a migration
+  and a test for the old one.
 - The engine is language-free: `EngineError` carries a stable code that
   `i18n.ts` translates. A test asserts every code exists in every language.
 
@@ -49,8 +55,13 @@ The UI changes a game only through the `GameAdapter` interface. It reads
 
 Add a file in `src/lib/engine/layouts/` (coordinates in half tiles, see
 `block.ts`) and register it in `index.ts`. Tests check every registered layout for
-overlaps, support, even tile count and solvability. Keep tiles at least 40 px wide
-on a 412 px viewport.
+overlaps, support, even tile count and solvability; pin a deal for it in
+`tests/generator.test.ts`. At most 7 tiles wide and 9 high, so tiles stay at least
+40 px wide on a 360 × 740 viewport.
+
+After changing a layout or the catalog run `node --experimental-strip-types
+tools/calibrate.ts`: a simple strategy without helps must win at least 25 % of
+the deals of every level (`tests/calibration.test.ts`).
 
 ## Security headers
 

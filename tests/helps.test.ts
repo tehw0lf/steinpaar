@@ -24,16 +24,16 @@ const PLENTY: Budget = { hint: 9, undo: 9, peek: 9, shuffle: 9 };
 const hasCode = (code: string) => (e: unknown) => e instanceof EngineError && e.code === code;
 const run = (state: GameState, command: Command, at = state.elapsed) =>
   reduce(state, { ...command, at });
-const game = (budget: Budget, seed = 3) =>
-  createGame({ layoutId: "pagode", seed, difficulty: 0.75, budget });
+const game = (budget: Budget, seed = 3, reserve = NONE) =>
+  createGame({ layoutId: "pagode", seed, difficulty: 0.75, budget, reserve });
 const clearPair = (state: GameState, [a, b]: [number, number]) =>
   run(run(state, { type: "tap", tile: a }), { type: "tap", tile: b });
 
 /** Spielt zufällig, bis kein freies Paar mehr da ist. */
-function deadEnd(budget: Budget): GameState {
+function deadEnd(budget: Budget, reserve = NONE): GameState {
   for (let seed = 1; seed < 100; seed++) {
     const random = createRandom(seed);
-    let state = game(budget, seed);
+    let state = game(budget, seed, reserve);
     while (state.status === "playing") {
       const pairs = freePairs(pagode, state);
       state = clearPair(state, pairs[random.int(pairs.length)]);
@@ -58,6 +58,7 @@ const board = (layout: Layout, faces: Face[], budget: Partial<Budget>, history =
   removed: layout.positions.map(() => false),
   faces,
   budget: { ...NONE, ...budget },
+  reserve: NONE,
   history: Array.from({ length: history }, () => ({ tiles: [0, 0] as [number, number], at: 0 })),
 });
 
@@ -169,4 +170,15 @@ test("die gespielte Zeit läuft nie rückwärts", () => {
     () => reduce(first, { type: "nope", at: 0 } as never),
     hasCode("invalidAction"),
   );
+});
+
+test("in der Sackgasse rettet ein Rückgängig aus dem Bonusvorrat, ein Hinweis nicht", () => {
+  const state = deadEnd(NONE, { ...NONE, hint: 1, undo: 1 });
+  assert.equal(state.status, "stuck");
+  assert.throws(() => run(state, { type: "undo" }), hasCode("noBudget"));
+  assert.throws(() => run(state, { type: "bonus", help: "hint" }), hasCode("gameStuck"));
+  const undone = run(run(state, { type: "bonus", help: "undo" }), { type: "undo" });
+  assert.equal(undone.status, "playing");
+  assert.equal(undone.history.length, state.history.length - 1);
+  assert.equal(undone.reserve.undo, 0);
 });

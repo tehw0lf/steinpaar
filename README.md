@@ -8,13 +8,28 @@ The game never points out the matching partner of a tile.
 
 Every deal can be solved, but not every order of moves leads there.
 
-## Levels, helps and stars
+## Campaign
 
-| | Easy | Medium | Hard |
-|---|---|---|---|
-| Hint / Undo / Peek / Shuffle | 3 / 5 / 3 / 1 | 2 / 3 / 2 / 1 | 1 / 1 / 1 / 0 |
-| Target time | 5:36 | 4:48 | 4:00 |
-| Slips allowed for 3 stars | 8 | 5 | 3 |
+Six chapters of ten levels, each chapter with its own layout of 72 to 144 tiles.
+Every start deals the tiles anew. Within a chapter a win opens the next level;
+chapters open with the total number of stars.
+
+| Chapter | Garden | Pagoda | Bridge | Terraces | Courtyard | Fortress |
+|---|---|---|---|---|---|---|
+| Tiles | 72 | 96 | 108 | 120 | 132 | 144 |
+| Stars to open | 0 | 15 | 34 | 57 | 84 | 115 |
+| Hint / Undo / Peek / Shuffle | 3/5/3/1 | 3/4/2/1 | 2/3/2/1 | 2/2/2/1 | 1/2/1/0 | 1/1/1/0 |
+| Target time per pair | 7 s | 6.5 s | 6 s | 5.5 s | 5.5 s | 5 s |
+| Slips allowed for 3 stars | 8 | 7 | 6 | 5 | 4 | 3 |
+
+- **XP** per win; replaying a level earns less each time unless you gain new stars.
+- **Bonus helps** (hint, undo, peek; at most three of each) come with every player
+  level and with the first three-star win of a level. They can be used once the
+  level's budget is empty, which limits that game to one star. Shuffle is never a
+  bonus. Nothing is random and nothing can be bought.
+- **Free play** (easy, medium, hard) is practice without progress.
+
+## Helps and stars
 
 - **Hint** marks a free pair, **Undo** takes the last pair back, **Peek** shows
   what lies under a tile for three seconds, **Shuffle** redistributes the
@@ -28,11 +43,10 @@ Every deal can be solved, but not every order of moves leads there.
 
 ## Status
 
-One layout ("Pagode", 96 tiles), German and English, light and dark theme.
-The running game is stored on the device only.
+German and English, light and dark theme. Progress and the running game are
+stored on the device only.
 
-Planned: level map and progression with unlocks, more layouts and modes, and an
-optional save file that survives clearing the site data.
+Planned: export and import of the progress, cosmetics and more modes.
 
 ## Development
 

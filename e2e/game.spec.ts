@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { almostWon, load, startGame, stuck, tile } from "./helpers.ts";
+import { almostWon, counter, help, resume, startFree, stuck, tile } from "./helpers.ts";
 
 test("kein Stein verrät, ob er frei ist", async ({ page }) => {
-  await startGame(page, "Leicht");
+  await startFree(page, "Leicht");
   const looks = await page.locator("[data-tile]").evaluateAll((tiles) =>
     tiles.map((el) => {
       const style = getComputedStyle(el);
@@ -14,24 +14,23 @@ test("kein Stein verrät, ob er frei ist", async ({ page }) => {
 });
 
 test("Hinweis, Zurück und Lupe verbrauchen ihr Budget", async ({ page }) => {
-  await startGame(page);
-  const help = (name: string) => page.locator(`[data-help="${name}"]`);
-  await expect(help("undo")).toBeDisabled();
+  await startFree(page);
+  await expect(help(page, "undo")).toBeDisabled();
 
-  await help("hint").click();
-  await expect(help("hint")).toHaveAccessibleName("Hinweis, noch 1");
+  await help(page, "hint").click();
+  await expect(help(page, "hint")).toHaveAccessibleName("Hinweis, noch 1");
   const hinted = await page
     .locator("[data-hinted]")
     .evaluateAll((tiles) => tiles.map((el) => el.getAttribute("data-tile")!));
   expect(hinted).toHaveLength(2);
   for (const index of hinted) await tile(page, index).click();
-  await expect(page.getByTestId("tiles-left")).toHaveText("94 Steine");
+  await expect(counter(page)).toHaveText("94 Steine");
 
-  await help("undo").click();
-  await expect(page.getByTestId("tiles-left")).toHaveText("96 Steine");
-  await expect(help("undo")).toHaveAccessibleName("Zurück, noch 2");
+  await help(page, "undo").click();
+  await expect(counter(page)).toHaveText("96 Steine");
+  await expect(help(page, "undo")).toHaveAccessibleName("Zurück, noch 2");
 
-  await help("peek").click();
+  await help(page, "peek").click();
   await expect(page.getByRole("status")).toContainText("unter den du schauen willst");
   // der oberste Stein hat die höchste Zeichenreihenfolge
   const top = await page.locator("[data-tile]").evaluateAll(
@@ -42,28 +41,28 @@ test("Hinweis, Zurück und Lupe verbrauchen ihr Budget", async ({ page }) => {
   );
   await tile(page, top).click();
   await expect(page.getByTestId("reveal").getByRole("listitem")).toHaveCount(6);
-  await expect(help("peek")).toHaveAccessibleName("Lupe, noch 1");
+  await expect(help(page, "peek")).toHaveAccessibleName("Lupe, noch 1");
   await expect(page.getByTestId("reveal")).toBeHidden({ timeout: 5000 });
 });
 
-test("die Zeit läuft und steht bei offener Stufenauswahl", async ({ page }) => {
+test("die Zeit läuft und steht auf der Karte", async ({ page }) => {
   await page.clock.install();
-  await startGame(page);
+  await startFree(page);
   const timer = page.getByTestId("timer");
   await page.clock.runFor(3000);
   await expect(timer).toHaveText("0:03");
-  await page.getByRole("button", { name: "Neues Spiel" }).click();
+  await page.getByRole("button", { name: "Karte" }).click();
   await page.clock.runFor(60_000);
-  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await page.getByRole("button", { name: "Fortsetzen" }).click();
   await expect(timer).toHaveText("0:03");
 });
 
 test("Sackgasse, Aufgeben, Niederlage und Wiederholung", async ({ page }) => {
-  const { save, left } = stuck();
-  await load(page, save);
+  const { game, left } = stuck();
+  await resume(page, game);
   await expect(page.getByRole("heading", { name: "Keine Züge mehr" })).toBeVisible();
-  await expect(page.locator('[data-help="hint"]')).toBeDisabled();
-  await expect(page.locator('[data-help="undo"]')).toBeEnabled();
+  await expect(help(page, "hint")).toBeDisabled();
+  await expect(help(page, "undo")).toBeEnabled();
 
   await page.getByRole("button", { name: "Aufgeben" }).click();
   await expect(page.getByRole("heading", { name: "Verloren" })).toBeVisible();
@@ -71,15 +70,16 @@ test("Sackgasse, Aufgeben, Niederlage und Wiederholung", async ({ page }) => {
   await expect(page.getByRole("toolbar")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Nochmal versuchen" }).click();
-  await expect(page.getByTestId("tiles-left")).toHaveText("96 Steine");
+  await expect(counter(page)).toHaveText("96 Steine");
 });
 
-test("Sieg zeigt Sterne und Punkte", async ({ page }) => {
-  const { save, last } = almostWon();
-  await load(page, save);
+test("freies Spiel: Sieg zeigt Sterne, aber keine XP", async ({ page }) => {
+  const { game, last } = almostWon({ type: "free", level: "medium" });
+  await resume(page, game);
   for (const index of last) await tile(page, index).click();
   await expect(page.getByRole("heading", { name: "Abgeräumt!" })).toBeVisible();
   await expect(page.getByRole("img", { name: "3 von 3 Sternen" })).toBeVisible();
-  await page.getByRole("region", { name: "Abgeräumt!" }).getByRole("button").click();
-  await expect(page.getByRole("heading", { name: "Stufe wählen" })).toBeVisible();
+  await expect(page.getByText(/XP/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Neue Verteilung" }).click();
+  await expect(counter(page)).toHaveText("96 Steine");
 });

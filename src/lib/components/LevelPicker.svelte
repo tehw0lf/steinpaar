@@ -16,7 +16,7 @@
     layoutId: string;
     last: LevelId;
     onpick: (level: LevelId) => void;
-    oncancel: (() => void) | null;
+    oncancel: () => void;
   } = $props();
 
   const tiles = $derived(getLayout(layoutId).positions.length);
@@ -35,9 +35,7 @@
       <span>{info(id)}</span>
     </button>
   {/each}
-  {#if oncancel}
-    <button class="secondary" onclick={oncancel}>{t.cancel}</button>
-  {/if}
+  <button class="secondary" onclick={oncancel}>{t.map}</button>
 </section>
 
 <style>

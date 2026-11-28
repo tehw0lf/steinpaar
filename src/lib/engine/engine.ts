@@ -13,6 +13,7 @@ import {
   type GameState,
   type Help,
   type Layout,
+  noHelps,
 } from "./types.ts";
 
 export interface NewGame {
@@ -21,10 +22,12 @@ export interface NewGame {
   difficulty: number;
   budget: Budget;
   retry?: boolean;
+  /** Boni, die in diesem Spiel zur Verfügung stehen */
+  reserve?: Budget;
 }
 
 export function createGame(options: NewGame): GameState {
-  const { layoutId, seed, difficulty, budget, retry = false } = options;
+  const { layoutId, seed, difficulty, budget, retry = false, reserve = noHelps() } = options;
   const { faces } = generateDeal(getLayout(layoutId), seed, difficulty);
   return {
     layoutId,
@@ -39,7 +42,10 @@ export function createGame(options: NewGame): GameState {
     mismatches: 0,
     blockedTaps: 0,
     budget: { ...budget },
-    used: { hint: 0, undo: 0, peek: 0, shuffle: 0 },
+    used: noHelps(),
+    // Mischen gibt es nie als Bonus
+    reserve: { ...reserve, shuffle: 0 },
+    bonuses: 0,
     elapsed: 0,
     status: "playing",
     events: [],
@@ -146,11 +152,29 @@ function shuffle(layout: Layout, state: GameState): GameState {
   return settle(layout, next, [{ type: "shuffled" }]);
 }
 
+/** Holt eine Einheit aus dem Vorrat ins Budget, aber erst, wenn es leer ist. */
+function bonus(state: GameState, help: Help): GameState {
+  if (!(state.reserve[help] > 0) || state.budget[help] > 0) {
+    throw new EngineError("noBonus", `No bonus ${help} to take`);
+  }
+  return {
+    ...state,
+    reserve: { ...state.reserve, [help]: state.reserve[help] - 1 },
+    budget: { ...state.budget, [help]: 1 },
+    bonuses: state.bonuses + 1,
+    events: [{ type: "bonus", help }],
+  };
+}
+
 export function reduce(state: GameState, action: Action): GameState {
   if (state.status === "won" || state.status === "lost") {
     throw new EngineError("gameOver", "The game is over");
   }
-  const rescue = action.type === "undo" || action.type === "shuffle" || action.type === "giveUp";
+  const rescue =
+    action.type === "undo" ||
+    action.type === "shuffle" ||
+    action.type === "giveUp" ||
+    (action.type === "bonus" && action.help === "undo");
   if (state.status === "stuck" && !rescue) {
     throw new EngineError("gameStuck", "No move left: undo, shuffle or give up");
   }
@@ -170,6 +194,8 @@ export function reduce(state: GameState, action: Action): GameState {
       return peek(layout, timed, action.tile);
     case "shuffle":
       return shuffle(layout, timed);
+    case "bonus":
+      return bonus(timed, action.help);
     case "giveUp":
       return { ...timed, status: "lost", selected: null, hinted: null, events: [{ type: "lost" }] };
     default:
