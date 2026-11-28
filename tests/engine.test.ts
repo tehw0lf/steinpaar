@@ -40,7 +40,15 @@ test("Layouts: gerade Anzahl, keine Überlappung, jeder obere Stein liegt auf", 
       assert.ok(a.z === 0 || positions.some((b) => b.z === a.z - 1 && touches(b)), `${id} ${i}`);
     });
   }
-  assert.equal(getLayout("pagode").positions.length, 96);
+  assert.deepEqual(
+    LAYOUTS.map((l) => l.positions.length),
+    [72, 96, 108, 120, 132, 144],
+  );
+  for (const { id, positions } of LAYOUTS) {
+    // schmal und niedrig genug für ein Handy im Hochformat
+    assert.ok(Math.max(...positions.map((p) => p.x)) <= 12, id);
+    assert.ok(Math.max(...positions.map((p) => p.y)) <= 16, id);
+  }
 });
 
 test("isFree: Mitte einer Reihe und verdeckte Steine sind blockiert", () => {

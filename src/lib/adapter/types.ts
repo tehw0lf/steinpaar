@@ -1,23 +1,30 @@
 import type { Command, EngineErrorCode, GameState } from "../engine/types.ts";
-import type { LevelId } from "../progression/levels.ts";
+import type { GameMode } from "../progression/catalog.ts";
+import type { Profile, Reward } from "../progression/profile.ts";
+import type { Notice } from "../storage/store.ts";
 
-export interface GameOptions {
-  layoutId: string;
-  seed: number;
-  level: LevelId;
+/** Alles, was die Oberfläche anzeigt. */
+export interface Snapshot {
+  game: GameState | null;
+  mode: GameMode | null;
+  /** Belohnung der laufenden Partie, sobald ihr Sieg verbucht ist */
+  reward: Reward | null;
+  profile: Profile;
+  notice: Notice | null;
 }
 
 /** Die UI kennt nur dieses Interface, nicht die Engine dahinter. */
 export interface GameAdapter {
   onError?: (code: EngineErrorCode) => void;
-  /** Stufe der laufenden Partie */
-  readonly level: LevelId | null;
-  subscribe(cb: (state: GameState) => void): () => void;
-  newGame(options: GameOptions): void;
+  subscribe(cb: (snapshot: Snapshot) => void): () => void;
+  /** Ersetzt eine laufende Partie. Gesperrte Level werden nicht gestartet. */
+  newGame(mode: GameMode, seed: number): void;
   /** derselbe Deal noch einmal, höchstens zwei Sterne */
   retry(): void;
   dispatch(command: Command): void;
-  /** hält die Uhr an, z. B. wenn die App nicht sichtbar ist */
+  /** Stand neu lesen, z. B. nach Änderungen in einem zweiten Tab */
+  reload(): void;
+  /** hält die Uhr an, z. B. wenn das Brett nicht sichtbar ist */
   pause(): void;
   resume(): void;
   /** gespielte Millisekunden */

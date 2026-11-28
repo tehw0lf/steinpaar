@@ -1,37 +1,79 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { LocalAdapter } from "./lib/adapter/local.ts";
-  import type { EngineErrorCode, Face, GameState, Help } from "./lib/engine/types.ts";
+  import type { Snapshot } from "./lib/adapter/types.ts";
+  import { getLayout } from "./lib/engine/layouts/index.ts";
+  import { tilesBelow } from "./lib/engine/rules.ts";
+  import type { EngineErrorCode, Face, Help } from "./lib/engine/types.ts";
   import { formatTime } from "./lib/format.ts";
   import { TRANSLATIONS } from "./lib/i18n.ts";
+  import {
+    CAMPAIGN,
+    CHAPTERS,
+    FREE_LAYOUT,
+    rulesFor,
+    type GameMode,
+  } from "./lib/progression/catalog.ts";
   import type { LevelId } from "./lib/progression/levels.ts";
+  import { isChapterOpen, isLevelOpen, totalStars } from "./lib/progression/profile.ts";
   import { loadSettings, saveSettings } from "./lib/settings.ts";
+  import { SAVE_KEY } from "./lib/storage/store.ts";
   import Board from "./lib/components/Board.svelte";
+  import CampaignMap from "./lib/components/CampaignMap.svelte";
+  import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
   import LevelPicker from "./lib/components/LevelPicker.svelte";
   import ResultPanel from "./lib/components/ResultPanel.svelte";
   import Reveal from "./lib/components/Reveal.svelte";
   import Toolbar from "./lib/components/Toolbar.svelte";
 
-  const LAYOUT = "pagode";
+  type View = "map" | "free" | "game";
+  interface Question {
+    title: string;
+    text: string;
+    confirm: string;
+    yes: () => void;
+  }
+
   const REVEAL_MS = 3000;
 
   const adapter = new LocalAdapter();
   let settings = $state(loadSettings());
-  let game = $state.raw<GameState | null>(null);
-  let level = $state<LevelId | null>(null);
+  let snapshot = $state.raw<Snapshot>(null!);
+  let view = $state<View>("map");
+  let question = $state.raw<Question | null>(null);
   let error = $state<EngineErrorCode | null>(null);
-  /** Stufenauswahl offen */
-  let picking = $state(false);
   /** Lupe gewählt, wartet auf einen Stein */
   let peeking = $state(false);
   let revealed = $state.raw<Face[] | null>(null);
   let now = $state(0);
   let revealTimer: ReturnType<typeof setTimeout> | undefined;
+  let persisted = false;
 
   const t = $derived(TRANSLATIONS[settings.lang]);
-  const left = $derived(game ? game.removed.filter((r) => !r).length : 0);
-  const choosing = $derived(picking || !game);
+  const game = $derived(snapshot.game);
+  const mode = $derived(snapshot.mode);
+  const rules = $derived(mode ? rulesFor(mode)! : null);
+  const running = $derived(game?.status === "playing" || game?.status === "stuck");
   const over = $derived(game?.status === "won" || game?.status === "lost");
+  const left = $derived(game ? game.removed.filter((r) => !r).length : 0);
+  const level = $derived(
+    mode?.type === "campaign" ? CAMPAIGN.find((l) => l.id === mode.id)! : null,
+  );
+  const title = $derived.by(() => {
+    if (level) return `${t.layouts[level.layoutId]} ${level.number}`;
+    return mode?.type === "free" ? t.levels[mode.level] : "";
+  });
+  const following = $derived(level ? CAMPAIGN[CAMPAIGN.indexOf(level) + 1] : undefined);
+  const nextOpen = $derived(
+    game?.status === "won" && following && isLevelOpen(snapshot.profile, following),
+  );
+  /** Nach dem letzten Level eines Kapitels: was zum nächsten noch fehlt */
+  const lockNote = $derived.by(() => {
+    if (game?.status !== "won" || !following) return null;
+    if (isChapterOpen(snapshot.profile, following.chapter)) return null;
+    const needed = CHAPTERS[following.chapter - 1].requiredStars;
+    return t.locked(needed - totalStars(snapshot.profile));
+  });
 
   function reveal(faces: Face[] | null) {
     clearTimeout(revealTimer);
@@ -42,59 +84,137 @@
   adapter.onError = (code) => (error = code);
   onDestroy(
     adapter.subscribe((next) => {
-      game = next;
-      level = adapter.level;
+      snapshot = next;
+      // z. B. wenn ein zweiter Tab die Websitedaten gelöscht hat
+      if (view === "game" && !next.game) view = "map";
       error = null;
       now = adapter.elapsed();
-      const peek = next.events.find((event) => event.type === "peek");
+      const peek = next.game?.events.find((event) => event.type === "peek");
       if (peek) peeking = false;
-      reveal(peek ? peek.below.map((tile) => next.faces[tile]) : null);
+      reveal(peek ? peek.below.map((tile) => next.game!.faces[tile]) : null);
+      // Chrome entscheidet ohne Rückfrage; nach einem Sieg gibt es etwas zu schützen.
+      if (next.reward && !persisted) {
+        persisted = true;
+        void navigator.storage?.persist?.();
+      }
     }),
   );
 
   /** Die Uhr steht, solange das Brett nicht zu sehen ist. */
   function syncClock() {
-    if (document.hidden || picking) adapter.pause();
+    if (document.hidden || view !== "game") adapter.pause();
     else adapter.resume();
     now = adapter.elapsed();
   }
-  syncClock();
 
-  const ticker = setInterval(() => (now = adapter.elapsed()), 500);
-  onDestroy(() => {
-    clearInterval(ticker);
-    clearTimeout(revealTimer);
-  });
-
-  function openPicker(open: boolean) {
-    picking = open;
+  function show(next: View) {
+    view = next;
+    question = null;
     peeking = false;
     error = null;
     reveal(null);
     syncClock();
   }
 
-  function start(chosen: LevelId) {
-    settings.level = chosen;
-    openPicker(false);
-    const [seed] = crypto.getRandomValues(new Int32Array(1));
-    adapter.newGame({ layoutId: LAYOUT, seed, level: chosen });
+  /**
+   * Der Verlauf hat höchstens einen Eintrag über der Karte, damit die
+   * Zurück-Taste immer zu ihr führt.
+   */
+  function open(next: "free" | "game") {
+    if (history.state?.view) history.replaceState({ view: next }, "");
+    else history.pushState({ view: next }, "");
+    show(next);
   }
 
-  function tap(tile: number) {
-    if (game?.status !== "playing") return;
-    adapter.dispatch({ type: peeking ? "peek" : "tap", tile });
+  function toMap() {
+    if (history.state?.view) history.back();
+    else show("map");
   }
+
+  function restoreView() {
+    const wanted = (history.state?.view ?? "map") as View;
+    show(wanted === "game" && !snapshot.game ? "map" : wanted);
+  }
+  restoreView();
+
+  function begin(chosen: GameMode) {
+    open("game");
+    const [seed] = crypto.getRandomValues(new Int32Array(1));
+    adapter.newGame(chosen, seed);
+  }
+
+  /** Startet eine Partie und fragt vorher, wenn eine andere verloren ginge. */
+  function choose(chosen: GameMode) {
+    if (!running) return begin(chosen);
+    question = {
+      title: t.discardTitle,
+      text: t.discardText,
+      confirm: t.discard,
+      yes: () => begin(chosen),
+    };
+  }
+
+  function chooseLevel(id: string) {
+    // Das laufende Level antippen setzt es fort.
+    if (running && mode?.type === "campaign" && mode.id === id) open("game");
+    else choose({ type: "campaign", id });
+  }
+
+  function chooseFree(chosen: LevelId) {
+    settings.level = chosen;
+    choose({ type: "free", level: chosen });
+  }
+
+  /** Fragt beim ersten Bonus einer Partie nach, weil er Sterne kostet. */
+  function withBonus(kind: Help, then: () => void) {
+    if (game!.bonuses > 0) return then();
+    question = {
+      title: t.bonusTitle(t.helps[kind]),
+      text: t.bonusText,
+      confirm: t.useBonus,
+      yes: () => {
+        question = null;
+        then();
+      },
+    };
+  }
+
+  const needsBonus = (kind: Help) => game!.budget[kind] === 0 && game!.reserve[kind] > 0;
 
   function help(kind: Help) {
     error = null;
     if (kind === "peek") {
-      peeking = !peeking;
+      if (peeking) peeking = false;
+      else if (needsBonus(kind)) withBonus(kind, () => (peeking = true));
+      else peeking = true;
+      return;
+    }
+    peeking = false;
+    const free = kind === "hint" && game!.hinted;
+    if (!free && needsBonus(kind)) {
+      withBonus(kind, () => {
+        adapter.dispatch({ type: "bonus", help: kind });
+        adapter.dispatch({ type: kind });
+      });
     } else {
-      peeking = false;
       adapter.dispatch({ type: kind });
     }
   }
+
+  function tap(tile: number) {
+    if (game?.status !== "playing") return;
+    if (!peeking) return adapter.dispatch({ type: "tap", tile });
+    // Der Bonus wird erst eingelöst, wenn es wirklich etwas zu sehen gibt.
+    const useful = tilesBelow(getLayout(game.layoutId), game.removed, tile).length > 0;
+    if (useful && needsBonus("peek")) adapter.dispatch({ type: "bonus", help: "peek" });
+    adapter.dispatch({ type: "peek", tile });
+  }
+
+  const ticker = setInterval(() => (now = adapter.elapsed()), 500);
+  onDestroy(() => {
+    clearInterval(ticker);
+    clearTimeout(revealTimer);
+  });
 
   $effect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -103,20 +223,28 @@
   });
 </script>
 
+<svelte:window
+  onpopstate={restoreView}
+  onstorage={(event) => {
+    if (event.key === SAVE_KEY || event.key === null) adapter.reload();
+  }}
+/>
 <svelte:document onvisibilitychange={syncClock} />
 
 <header>
   <div class="title">
     <h1>Steinpaar</h1>
-    {#if game && level && !choosing}
+    {#if view === "game" && game}
       <p>
-        {t.levels[level]} ·
+        {title} ·
         <span data-testid="timer">{formatTime(over ? game.elapsed : now)}</span> ·
         <span aria-live="polite" data-testid="tiles-left">{t.tilesLeft(left)}</span>
       </p>
     {/if}
   </div>
-  {#if choosing}
+  {#if view === "game"}
+    <button class="primary" onclick={toMap}>{t.map}</button>
+  {:else}
     <button
       class="secondary"
       aria-label={settings.theme === "light" ? t.darkTheme : t.lightTheme}
@@ -131,28 +259,38 @@
     >
       {settings.lang === "de" ? "EN" : "DE"}
     </button>
-  {:else}
-    <button class="primary" onclick={() => openPicker(true)}>{t.newGame}</button>
   {/if}
 </header>
 
 <!-- liegt über der Kopfzeile, damit beim Wählen kein Stein verdeckt wird -->
-{#if !choosing && (error || peeking)}
+{#if view === "game" && (error || peeking)}
   <p class="message" role={error ? "alert" : "status"}>
     {error ? t.errors[error] : t.peekPrompt}
   </p>
 {/if}
 
 <main>
-  {#if choosing || !game || !level}
+  {#if snapshot.notice}
+    <p class="notice" role="alert">{t.notices[snapshot.notice]}</p>
+  {/if}
+
+  {#if view === "map"}
+    <CampaignMap
+      profile={snapshot.profile}
+      {t}
+      onlevel={(chosen) => chooseLevel(chosen.id)}
+      onfree={() => open("free")}
+      onresume={running ? () => open("game") : null}
+    />
+  {:else if view === "free"}
     <LevelPicker
       {t}
-      layoutId={LAYOUT}
+      layoutId={FREE_LAYOUT}
       last={settings.level}
-      onpick={start}
-      oncancel={game ? () => openPicker(false) : null}
+      onpick={chooseFree}
+      oncancel={toMap}
     />
-  {:else}
+  {:else if game && mode && rules}
     {#if game.status !== "won"}
       <div class="stage">
         <Board {game} {t} ontap={tap} />
@@ -163,10 +301,14 @@
     {#if over}
       <ResultPanel
         {game}
-        {level}
+        {rules}
+        reward={snapshot.reward}
         {t}
+        note={lockNote}
+        onnext={nextOpen ? () => begin({ type: "campaign", id: following!.id }) : null}
         onretry={() => adapter.retry()}
-        onnew={() => openPicker(true)}
+        onnew={() => begin(mode)}
+        onmap={toMap}
       />
     {:else}
       {#if game.status === "stuck"}
@@ -184,6 +326,17 @@
     {/if}
   {/if}
 </main>
+
+{#if question}
+  <ConfirmDialog
+    title={question.title}
+    text={question.text}
+    confirm={question.confirm}
+    cancel={t.cancel}
+    onconfirm={question.yes}
+    oncancel={() => (question = null)}
+  />
+{/if}
 
 <style>
   header {
@@ -237,6 +390,13 @@
     color: var(--on-surface);
     text-align: center;
     pointer-events: none;
+  }
+
+  .notice {
+    margin: 0 12px 10px;
+    padding: 10px;
+    border: 2px solid var(--accent);
+    border-radius: 12px;
   }
 
   .stuck {

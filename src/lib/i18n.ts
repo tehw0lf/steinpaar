@@ -5,7 +5,31 @@ export const LANGS = ["de", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 
 export interface Texts {
-  newGame: string;
+  newDeal: string;
+  map: string;
+  mapTitle: string;
+  freePlay: string;
+  resume: string;
+  nextLevel: string;
+  layouts: Record<string, string>;
+  chapterTitle: (n: number, name: string) => string;
+  starCount: (n: number, of: number) => string;
+  locked: (missing: number) => string;
+  levelLabel: (id: string, stars: number, open: boolean) => string;
+  playerLevel: (n: number) => string;
+  experience: (into: number, needed: number) => string;
+  inventory: string;
+  xpGained: (n: number) => string;
+  levelUp: (n: number) => string;
+  bonusGained: (names: string) => string;
+  discardTitle: string;
+  discardText: string;
+  discard: string;
+  bonusTitle: (help: string) => string;
+  bonusText: string;
+  useBonus: string;
+  bonusLabel: (name: string, left: number) => string;
+  notices: Record<"corrupt" | "newer", string>;
   lightTheme: string;
   darkTheme: string;
   switchLanguage: string;
@@ -43,7 +67,42 @@ export interface Texts {
 
 export const TRANSLATIONS: Record<Lang, Texts> = {
   de: {
-    newGame: "Neues Spiel",
+    newDeal: "Neue Verteilung",
+    map: "Karte",
+    mapTitle: "Kampagne",
+    freePlay: "Freies Spiel",
+    resume: "Fortsetzen",
+    nextLevel: "Nächstes Level",
+    layouts: {
+      garten: "Garten",
+      pagode: "Pagode",
+      bruecke: "Brücke",
+      terrassen: "Terrassen",
+      hof: "Innenhof",
+      festung: "Festung",
+    },
+    chapterTitle: (n, name) => `Kapitel ${n}: ${name}`,
+    starCount: (n, of) => `${n} von ${of} Sternen`,
+    locked: (missing) => `Gesperrt: noch ${missing} ${missing === 1 ? "Stern" : "Sterne"}`,
+    levelLabel: (id, stars, open) =>
+      `Level ${id}, ${open ? `${stars} von 3 Sternen` : "gesperrt"}`,
+    playerLevel: (n) => `Spielerlevel ${n}`,
+    experience: (into, needed) => `${into} / ${needed} XP`,
+    inventory: "Bonusvorrat",
+    xpGained: (n) => `+${n} XP`,
+    levelUp: (n) => `Spielerlevel ${n} erreicht!`,
+    bonusGained: (names) => `Bonus erhalten: ${names}`,
+    discardTitle: "Partie verwerfen?",
+    discardText: "Die laufende Partie geht verloren. Genommene Boni sind verbraucht.",
+    discard: "Verwerfen",
+    bonusTitle: (help) => `Bonus nutzen: ${help}?`,
+    bonusText: "Dann ist in diesem Level höchstens 1 Stern möglich.",
+    useBonus: "Bonus nutzen",
+    bonusLabel: (name, left) => `${name}, ${left} als Bonus`,
+    notices: {
+      corrupt: "Der gespeicherte Fortschritt war unlesbar. Er wurde gesichert, du startest neu.",
+      newer: "Der Spielstand stammt von einer neueren Version. Bitte die App neu laden; bis dahin wird nichts gespeichert.",
+    },
     lightTheme: "Helles Design",
     darkTheme: "Dunkles Design",
     switchLanguage: "Switch to English",
@@ -88,10 +147,45 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
       nothingToUndo: "Es gibt noch nichts zurückzunehmen.",
       nothingBelow: "Unter diesem Stein liegt nichts.",
       cannotShuffle: "Mischen hilft bei dieser Form nicht.",
+      noBonus: "Dafür ist kein Bonus verfügbar.",
     },
   },
   en: {
-    newGame: "New game",
+    newDeal: "New deal",
+    map: "Map",
+    mapTitle: "Campaign",
+    freePlay: "Free play",
+    resume: "Resume",
+    nextLevel: "Next level",
+    layouts: {
+      garten: "Garden",
+      pagode: "Pagoda",
+      bruecke: "Bridge",
+      terrassen: "Terraces",
+      hof: "Courtyard",
+      festung: "Fortress",
+    },
+    chapterTitle: (n, name) => `Chapter ${n}: ${name}`,
+    starCount: (n, of) => `${n} of ${of} stars`,
+    locked: (missing) => `Locked: ${missing} more ${missing === 1 ? "star" : "stars"}`,
+    levelLabel: (id, stars, open) => `Level ${id}, ${open ? `${stars} of 3 stars` : "locked"}`,
+    playerLevel: (n) => `Player level ${n}`,
+    experience: (into, needed) => `${into} / ${needed} XP`,
+    inventory: "Bonus stock",
+    xpGained: (n) => `+${n} XP`,
+    levelUp: (n) => `Reached player level ${n}!`,
+    bonusGained: (names) => `Bonus earned: ${names}`,
+    discardTitle: "Discard this game?",
+    discardText: "The running game will be lost. Bonuses you took are used up.",
+    discard: "Discard",
+    bonusTitle: (help) => `Use a bonus: ${help}?`,
+    bonusText: "Then this level can earn 1 star at most.",
+    useBonus: "Use bonus",
+    bonusLabel: (name, left) => `${name}, ${left} as bonus`,
+    notices: {
+      corrupt: "The saved progress could not be read. It was backed up and you start afresh.",
+      newer: "This save comes from a newer version. Please reload the app; nothing is saved until then.",
+    },
     lightTheme: "Light theme",
     darkTheme: "Dark theme",
     switchLanguage: "Auf Deutsch wechseln",
@@ -136,6 +230,7 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
       nothingToUndo: "There is nothing to take back yet.",
       nothingBelow: "There is nothing under this tile.",
       cannotShuffle: "Shuffling cannot help with this shape.",
+      noBonus: "No bonus is available for that.",
     },
   },
 };

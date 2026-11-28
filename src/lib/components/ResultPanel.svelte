@@ -2,25 +2,35 @@
   import type { GameState } from "../engine/types.ts";
   import { formatTime } from "../format.ts";
   import type { Texts } from "../i18n.ts";
-  import { LEVELS, type LevelId } from "../progression/levels.ts";
+  import type { Level } from "../progression/levels.ts";
+  import type { Reward } from "../progression/profile.ts";
   import { helpsUsed, score, slips, stars } from "../progression/scoring.ts";
 
   let {
     game,
-    level,
+    rules,
+    reward,
     t,
+    note,
+    onnext,
     onretry,
     onnew,
+    onmap,
   }: {
     game: GameState;
-    level: LevelId;
+    rules: Level;
+    reward: Reward | null;
     t: Texts;
+    /** z. B. warum es noch nicht weitergeht */
+    note: string | null;
+    onnext: (() => void) | null;
     onretry: () => void;
     onnew: () => void;
+    onmap: () => void;
   } = $props();
 
   const won = $derived(game.status === "won");
-  const earned = $derived(stars(game, LEVELS[level]));
+  const earned = $derived(stars(game, rules));
   const left = $derived(game.removed.filter((r) => !r).length);
 </script>
 
@@ -32,7 +42,16 @@
         <span class:off={star > earned}>★</span>
       {/each}
     </p>
-    {#if game.retry}<p class="note">{t.retryNote}</p>{/if}
+    {#if game.retry}<p>{t.retryNote}</p>{/if}
+    {#if reward}
+      <div class="reward" role="status">
+        <p><strong>{t.xpGained(reward.xp)}</strong></p>
+        {#if reward.levelUp}<p>{t.levelUp(reward.levelUp)}</p>{/if}
+        {#if reward.bonuses.length}
+          <p>{t.bonusGained(reward.bonuses.map((help) => t.helps[help]).join(", "))}</p>
+        {/if}
+      </div>
+    {/if}
   {:else}
     <p>{t.tilesLeft(left)}</p>
   {/if}
@@ -40,15 +59,18 @@
     <dt>{t.time}</dt>
     <dd>{formatTime(game.elapsed)}</dd>
     <dt>{t.points}</dt>
-    <dd>{score(game, LEVELS[level])}</dd>
+    <dd>{score(game, rules)}</dd>
     <dt>{t.helpsUsed}</dt>
     <dd>{helpsUsed(game)}</dd>
     <dt>{t.slips}</dt>
     <dd>{slips(game)}</dd>
   </dl>
+  {#if note}<p>{note}</p>{/if}
   <div class="actions">
-    {#if !won}<button class="secondary" onclick={onretry}>{t.retry}</button>{/if}
-    <button class="primary" onclick={onnew}>{t.newGame}</button>
+    {#if onnext}<button class="primary" onclick={onnext}>{t.nextLevel}</button>{/if}
+    {#if !won}<button class="primary" onclick={onretry}>{t.retry}</button>{/if}
+    <button class="secondary" onclick={onnew}>{t.newDeal}</button>
+    <button class="secondary" onclick={onmap}>{t.map}</button>
   </div>
 </section>
 
@@ -94,6 +116,8 @@
 
   .actions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 10px;
   }
 </style>

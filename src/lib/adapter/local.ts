@@ -1,98 +1,24 @@
 /**
- * Engine im Browser mit Uhr und Autosave. Dank Determinismus reichen die
- * Startwerte und die Aktionsliste, um eine Partie exakt wiederherzustellen.
+ * Engine im Browser mit Uhr, Autosave und Fortschritt. Dank Determinismus
+ * reichen die Startwerte und die Aktionsliste, um eine Partie wiederherzustellen.
  */
 import { createGame, reduce } from "../engine/engine.ts";
 import { GENERATOR_VERSION } from "../engine/generator.ts";
-import {
-  EngineError,
-  HELPS,
-  type Action,
-  type Budget,
-  type Command,
-  type EngineErrorCode,
-  type GameState,
-} from "../engine/types.ts";
-import { LEVEL_IDS, LEVELS, type LevelId } from "../progression/levels.ts";
-import type { GameAdapter, GameOptions } from "./types.ts";
-
-export const SAVE_KEY = "steinpaar-game";
-
-interface SavedGame extends GameOptions {
-  version: 2;
-  generator: number;
-  /** Startwerte werden mitgespeichert: spätere Änderungen an den Stufen brechen nichts */
-  difficulty: number;
-  budget: Budget;
-  retry: boolean;
-  elapsed: number;
-  actions: Action[];
-}
-
-/** Format von Version 0.1: nur angetippte Steine, ohne Stufe und Zeit. */
-interface SavedGameV1 {
-  layoutId: string;
-  seed: number;
-  difficulty: number;
-  generator: number;
-  taps: number[];
-}
-
-export type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
-
-/** `localStorage` kann schon beim Zugriff werfen (z. B. gesperrte Websitedaten). */
-function browserStorage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
+import { EngineError, type Action, type Command, type EngineErrorCode, type GameState } from "../engine/types.ts";
+import { campaignLevel, rulesFor, type GameMode } from "../progression/catalog.ts";
+import { applyWin, isLevelOpen } from "../progression/profile.ts";
+import { score, stars } from "../progression/scoring.ts";
+import type { SaveData, SavedGame } from "../storage/schema.ts";
+import { browserStorage, load, write, type Notice, type Storage } from "../storage/store.ts";
+import type { GameAdapter, Snapshot } from "./types.ts";
 
 const isOver = (state: GameState) => state.status === "won" || state.status === "lost";
 
-const isCount = (value: unknown) => Number.isInteger(value) && (value as number) >= 0;
-
-function restoreV1(save: SavedGameV1): { save: SavedGame; state: GameState } {
-  const { layoutId, seed, difficulty, generator, taps } = save;
-  const budget = { ...LEVELS.medium.budget };
-  const next: SavedGame = {
-    version: 2,
-    generator,
-    level: "medium",
-    layoutId,
-    seed,
-    difficulty,
-    budget,
-    retry: false,
-    elapsed: 0,
-    actions: [],
-  };
-  let state = createGame(next);
-  for (const tile of taps) {
-    // Version 0.1 ließ in der Sackgasse weitertippen; ab hier zählt das Ende.
-    if (state.status !== "playing") break;
-    const action: Action = { type: "tap", tile, at: 0 };
-    state = reduce(state, action);
-    next.actions.push(action);
-  }
-  return { save: next, state };
-}
-
-function restore(raw: string): { save: SavedGame; state: GameState } | null {
+/** Spielt eine gespeicherte Partie nach; `null`, wenn sie nicht mehr passt. */
+function replay(game: SavedGame): GameState | null {
+  if (game.generator !== GENERATOR_VERSION) return null;
   try {
-    const data = JSON.parse(raw) as SavedGame | SavedGameV1;
-    if (data.generator !== GENERATOR_VERSION) return null;
-    if (!("version" in data)) return Array.isArray(data.taps) ? restoreV1(data) : null;
-    const valid =
-      data.version === 2 &&
-      LEVEL_IDS.includes(data.level) &&
-      HELPS.every((help) => isCount(data.budget?.[help])) &&
-      isCount(data.elapsed) &&
-      Array.isArray(data.actions);
-    if (!valid) return null;
-    const state = data.actions.reduce(reduce, createGame(data));
-    return { save: data, state };
+    return game.actions.reduce(reduce, createGame(game));
   } catch {
     return null;
   }
@@ -101,9 +27,11 @@ function restore(raw: string): { save: SavedGame; state: GameState } | null {
 export class LocalAdapter implements GameAdapter {
   onError?: (code: EngineErrorCode) => void;
 
+  private data!: SaveData;
   private state: GameState | null = null;
-  private save: SavedGame | null = null;
-  private listeners = new Set<(state: GameState) => void>();
+  private notice: Notice | null = null;
+  private writable = true;
+  private listeners = new Set<(snapshot: Snapshot) => void>();
   private storage: Storage | null;
   private clock: () => number;
   /** Uhrzeit, seit der die Spielzeit läuft; `null`, solange sie steht */
@@ -116,63 +44,68 @@ export class LocalAdapter implements GameAdapter {
   ) {
     this.storage = storage;
     this.clock = clock;
-    let raw: string | null = null;
-    try {
-      raw = storage?.getItem(SAVE_KEY) ?? null;
-    } catch {
-      /* ohne Speicher gilt die Partie nur für diese Sitzung */
-    }
-    const restored = raw === null ? null : restore(raw);
-    if (restored) {
-      this.save = restored.save;
-      this.state = { ...restored.state, events: [] };
-      if (isOver(this.state)) this.save.elapsed = this.state.elapsed;
-      this.run();
-    }
+    this.read();
   }
 
-  get level(): LevelId | null {
-    return this.save?.level ?? null;
-  }
-
-  subscribe(cb: (state: GameState) => void): () => void {
+  subscribe(cb: (snapshot: Snapshot) => void): () => void {
     this.listeners.add(cb);
-    if (this.state) cb(this.state);
+    cb(this.snapshot());
     return () => this.listeners.delete(cb);
   }
 
-  newGame({ layoutId, seed, level }: GameOptions): void {
-    const { difficulty, budget } = LEVELS[level];
-    this.start({ layoutId, seed, level, difficulty, budget: { ...budget }, retry: false });
+  reload(): void {
+    this.read();
+    this.emit();
+  }
+
+  newGame(mode: GameMode, seed: number): void {
+    const rules = rulesFor(mode);
+    const level = mode.type === "campaign" ? campaignLevel(mode.id) : undefined;
+    if (!rules || (level && !isLevelOpen(this.data.profile, level))) return;
+    const { layoutId, difficulty, budget } = rules;
+    this.start({ mode, seed, layoutId, difficulty, budget: { ...budget }, retry: false });
   }
 
   retry(): void {
-    if (this.save) this.start({ ...this.save, retry: true });
+    const game = this.data.game;
+    if (game) this.start({ ...game, retry: true });
   }
 
   dispatch(command: Command): void {
-    if (!this.state || !this.save) return;
+    const game = this.data.game;
+    if (!this.state || !game) return;
     const action: Action = { ...command, at: Math.round(this.elapsed()) };
     const next = this.attempt(() => reduce(this.state!, action));
     if (!next) return;
     this.state = next;
-    this.save.actions.push(action);
-    this.save.elapsed = action.at;
+    game.actions.push(action);
+    game.elapsed = action.at;
+    // Ein genommener Bonus verlässt im selben Schreibvorgang das Inventar.
+    if (action.type === "bonus") {
+      const inventory = this.data.profile.inventory;
+      this.data.profile = {
+        ...this.data.profile,
+        inventory: { ...inventory, [action.help]: Math.max(0, inventory[action.help] - 1) },
+      };
+    }
+    this.record();
     this.since = null;
     this.run();
     this.publish();
   }
 
   elapsed(): number {
-    if (!this.save) return 0;
+    const game = this.data.game;
+    if (!game) return 0;
     const running = this.since === null ? 0 : this.clock() - this.since;
-    return this.save.elapsed + running;
+    return game.elapsed + running;
   }
 
   pause(): void {
     this.paused = true;
-    if (this.since === null || !this.save) return;
-    this.save.elapsed = Math.round(this.elapsed());
+    const game = this.data.game;
+    if (this.since === null || !game) return;
+    game.elapsed = Math.round(this.elapsed());
     this.since = null;
     this.persist();
   }
@@ -182,29 +115,64 @@ export class LocalAdapter implements GameAdapter {
     this.run();
   }
 
+  private read(): void {
+    const { data, notice, writable } = load(this.storage);
+    this.data = data;
+    this.notice = notice;
+    this.writable = writable;
+    this.since = null;
+    const state = data.game ? replay(data.game) : null;
+    if (data.game && !state) data.game = null;
+    this.state = state && { ...state, events: [] };
+    if (state && isOver(state)) data.game!.elapsed = state.elapsed;
+    if (this.record()) this.persist();
+    this.run();
+  }
+
+  /** Verbucht den Sieg eines Kampagnenlevels genau einmal. */
+  private record(): boolean {
+    const game = this.data.game;
+    if (!game || game.reward || game.mode.type !== "campaign" || this.state?.status !== "won") {
+      return false;
+    }
+    const level = campaignLevel(game.mode.id)!;
+    const earned = stars(this.state, level);
+    if (earned === 0) return false;
+    const result = applyWin(this.data.profile, level, earned, score(this.state, level));
+    this.data.profile = result.profile;
+    game.reward = result.reward;
+    return true;
+  }
+
   /** Lässt die Uhr laufen, sofern es etwas zu messen gibt. */
   private run(): void {
     if (this.paused || this.since !== null || !this.state || isOver(this.state)) return;
     this.since = this.clock();
   }
 
-  private start(options: Omit<SavedGame, "version" | "generator" | "elapsed" | "actions">): void {
-    const state = this.attempt(() => createGame(options));
-    if (!state) return;
-    const { layoutId, seed, level, difficulty, budget, retry } = options;
-    this.state = state;
-    this.save = {
-      version: 2,
+  private start(
+    options: Pick<SavedGame, "mode" | "seed" | "layoutId" | "difficulty" | "budget" | "retry">,
+  ): void {
+    const { mode, seed, layoutId, difficulty, budget, retry } = options;
+    const reserve = { ...this.data.profile.inventory };
+    if (mode.type === "free") reserve.hint = reserve.undo = reserve.peek = 0;
+    const game: SavedGame = {
       generator: GENERATOR_VERSION,
+      mode,
       layoutId,
       seed,
-      level,
       difficulty,
       budget,
+      reserve,
       retry,
       elapsed: 0,
       actions: [],
+      reward: null,
     };
+    const state = this.attempt(() => createGame(game));
+    if (!state) return;
+    this.data.game = game;
+    this.state = state;
     this.since = null;
     this.run();
     this.publish();
@@ -220,16 +188,27 @@ export class LocalAdapter implements GameAdapter {
     }
   }
 
+  private snapshot(): Snapshot {
+    return {
+      game: this.state,
+      mode: this.data.game?.mode ?? null,
+      reward: this.data.game?.reward ?? null,
+      profile: this.data.profile,
+      notice: this.notice,
+    };
+  }
+
   private publish(): void {
     this.persist();
-    for (const cb of this.listeners) cb(this.state!);
+    this.emit();
+  }
+
+  private emit(): void {
+    const snapshot = this.snapshot();
+    for (const cb of this.listeners) cb(snapshot);
   }
 
   private persist(): void {
-    try {
-      this.storage?.setItem(SAVE_KEY, JSON.stringify(this.save));
-    } catch {
-      /* Speicher voll oder gesperrt */
-    }
+    if (this.writable) write(this.storage, this.data);
   }
 }

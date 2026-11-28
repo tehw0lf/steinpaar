@@ -18,14 +18,15 @@
     canShuffle(getLayout(game.layoutId), {
       removed,
       budget: { hint: 0, undo: 0, peek: 0, shuffle: shuffles },
-      history: [],
     }),
   );
 
+  const stock = (help: Help) => game.budget[help] + game.reserve[help] > 0;
   const usable = $derived<Record<Help, boolean>>({
-    hint: game.status === "playing" && game.budget.hint > 0,
+    // ein sichtbarer Hinweis lässt sich kostenlos erneut zeigen
+    hint: game.status === "playing" && (stock("hint") || game.hinted !== null),
     undo: canUndo(game),
-    peek: game.status === "playing" && game.budget.peek > 0,
+    peek: game.status === "playing" && stock("peek"),
     shuffle: shufflable,
   });
   /** Eigene Strichsymbole statt Emojis, die von der Schrift des Geräts abhängen. */
@@ -39,17 +40,20 @@
 
 <div class="toolbar" role="toolbar" aria-label={t.toolbar}>
   {#each HELPS as help (help)}
+    {@const bonus = game.budget[help] === 0 && game.reserve[help] > 0}
     <button
       class:active={help === "peek" && peeking}
       disabled={!usable[help]}
       aria-pressed={help === "peek" ? peeking : undefined}
-      aria-label={t.helpLabel(t.helps[help], game.budget[help])}
+      aria-label={bonus
+        ? t.bonusLabel(t.helps[help], game.reserve[help])
+        : t.helpLabel(t.helps[help], game.budget[help])}
       data-help={help}
       onclick={() => onhelp(help)}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={ICONS[help]} /></svg>
       <span class="name">{t.helps[help]}</span>
-      <span class="count">{game.budget[help]}</span>
+      <span class="count" class:bonus>{bonus ? `+${game.reserve[help]}` : game.budget[help]}</span>
     </button>
   {/each}
 </div>
@@ -93,6 +97,13 @@
 
   .name {
     font-size: 0.8rem;
+  }
+
+  .count.bonus {
+    padding: 0 4px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--accent-text);
   }
 
   .count {

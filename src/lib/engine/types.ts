@@ -34,6 +34,8 @@ export const HELPS = ["hint", "undo", "peek", "shuffle"] as const;
 export type Help = (typeof HELPS)[number];
 export type Budget = Record<Help, number>;
 
+export const noHelps = (): Budget => ({ hint: 0, undo: 0, peek: 0, shuffle: 0 });
+
 export type GameEvent =
   | { type: "selected"; tile: number }
   | { type: "deselected"; tile: number }
@@ -45,6 +47,7 @@ export type GameEvent =
   /** `below` von oben nach unten */
   | { type: "peek"; tile: number; below: number[] }
   | { type: "shuffled" }
+  | { type: "bonus"; help: Help }
   | { type: "stuck" }
   | { type: "won" }
   | { type: "lost" };
@@ -80,6 +83,10 @@ export interface GameState {
   /** verbleibende und verbrauchte Hilfen */
   budget: Budget;
   used: Budget;
+  /** Vorrat verdienter Boni; ins Budget wandert er nur per `bonus` */
+  reserve: Budget;
+  /** so oft wurde ein Bonus genommen */
+  bonuses: number;
   /** gespielte Millisekunden bei der letzten Aktion */
   elapsed: number;
   status: GameStatus;
@@ -93,6 +100,7 @@ export type Command =
   | { type: "undo" }
   | { type: "peek"; tile: number }
   | { type: "shuffle" }
+  | { type: "bonus"; help: Help }
   | { type: "giveUp" };
 
 /** Die Engine hat keine Uhr: Jede Aktion bringt die gespielte Zeit mit. */
@@ -110,6 +118,7 @@ export const ENGINE_ERROR_CODES = [
   "nothingToUndo",
   "nothingBelow",
   "cannotShuffle",
+  "noBonus",
 ] as const;
 
 export type EngineErrorCode = (typeof ENGINE_ERROR_CODES)[number];
