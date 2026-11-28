@@ -25,13 +25,25 @@ export interface SavedGame {
   reward: Reward | null;
 }
 
+/** Der zuletzt gesicherte Stand; vor der ersten Sicherung der Beginn mit 0 XP. */
+export interface Backup {
+  at: number;
+  xp: number;
+}
+
 export interface SaveData {
   schema: typeof SCHEMA;
   profile: Profile;
   game: SavedGame | null;
+  backup: Backup | null;
 }
 
-export const emptySave = (): SaveData => ({ schema: SCHEMA, profile: emptyProfile(), game: null });
+export const emptySave = (): SaveData => ({
+  schema: SCHEMA,
+  profile: emptyProfile(),
+  game: null,
+  backup: null,
+});
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -41,6 +53,9 @@ export const isCount = (value: unknown): value is number =>
 
 export const isBudget = (value: unknown): value is Budget =>
   isRecord(value) && HELPS.every((help) => isCount(value[help]));
+
+export const isBackup = (value: unknown): value is Backup =>
+  isRecord(value) && isCount(value.at) && isCount(value.xp);
 
 /** Baut das Profil aus geprüften Feldern neu auf; `null`, wenn etwas nicht stimmt. */
 export function readProfile(value: unknown): Profile | null {

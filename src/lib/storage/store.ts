@@ -9,6 +9,7 @@ import { FREE_LAYOUT } from "../progression/catalog.ts";
 import { LEVELS } from "../progression/levels.ts";
 import {
   emptySave,
+  isBackup,
   isRecord,
   isSavedGame,
   readProfile,
@@ -119,7 +120,8 @@ export function load(storage: Storage | null): Loaded {
     return { ...fresh, notice: "corrupt" };
   }
   const game = isSavedGame(value.game) ? value.game : null;
-  return { ...fresh, data: { schema: SCHEMA, profile, game } };
+  const backup = isBackup(value.backup) ? value.backup : null;
+  return { ...fresh, data: { schema: SCHEMA, profile, game, backup } };
 }
 
 export function write(storage: Storage | null, data: SaveData): void {

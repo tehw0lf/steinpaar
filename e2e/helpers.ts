@@ -59,6 +59,7 @@ export const saveData = (game: SavedGame | null, profile: Partial<Profile> = {})
   schema: 1,
   profile: { ...emptyProfile(), ...profile },
   game,
+  backup: null,
 });
 
 const timed = (commands: Command[]): Action[] => commands.map((c) => ({ ...c, at: 0 }));

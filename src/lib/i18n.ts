@@ -1,5 +1,6 @@
 import type { Dragon, EngineErrorCode, Face, Help, Suit, Wind } from "./engine/types.ts";
 import type { LevelId } from "./progression/levels.ts";
+import type { ImportError } from "./storage/transfer.ts";
 
 export const LANGS = ["de", "en"] as const;
 export type Lang = (typeof LANGS)[number];
@@ -30,6 +31,23 @@ export interface Texts {
   useBonus: string;
   bonusLabel: (name: string, left: number) => string;
   notices: Record<"corrupt" | "newer", string>;
+  backup: string;
+  backupIntro: string;
+  lastBackup: (date: string | null) => string;
+  storageState: Record<"protected" | "unprotected" | "unknown", string>;
+  exportFile: string;
+  shareFile: string;
+  importFile: string;
+  exported: string;
+  shared: string;
+  imported: string;
+  importTitle: string;
+  importText: (date: string, level: number, stars: number, now: string) => string;
+  standing: (level: number, stars: number) => string;
+  replace: string;
+  importErrors: Record<ImportError, string>;
+  backupReminder: string;
+  backupNow: string;
   lightTheme: string;
   darkTheme: string;
   switchLanguage: string;
@@ -100,6 +118,34 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     bonusText: "Dann ist in diesem Level höchstens 1 Stern möglich.",
     useBonus: "Bonus nutzen",
     bonusLabel: (name, left) => `${name}, ${left} als Bonus`,
+    backup: "Sicherung",
+    backupIntro:
+      "Dein Fortschritt liegt nur auf diesem Gerät. Wenn du die Websitedaten löschst oder das Gerät wechselst, holst du ihn aus einer gesicherten Datei zurück.",
+    lastBackup: (date) => (date ? `Zuletzt gesichert: ${date}` : "Noch nie gesichert"),
+    storageState: {
+      protected: "Der Browser räumt diesen Speicher nicht von selbst auf.",
+      unprotected: "Der Browser darf diesen Speicher bei Platzmangel löschen.",
+      unknown: "Ob der Browser den Speicher schützt, ist hier nicht feststellbar.",
+    },
+    exportFile: "Datei speichern",
+    shareFile: "Teilen",
+    importFile: "Datei laden",
+    exported: "Sicherung erstellt. Prüfe, ob die Datei bei deinen Downloads liegt.",
+    shared: "Sicherung geteilt.",
+    imported: "Fortschritt übernommen.",
+    importTitle: "Fortschritt ersetzen?",
+    importText: (date, level, stars, now) =>
+      `Datei vom ${date}: Spielerlevel ${level}, ${stars} Sterne. Der Stand auf diesem Gerät (${now}) und eine laufende Partie gehen verloren.`,
+    standing: (level, stars) => `Spielerlevel ${level}, ${stars} Sterne`,
+    replace: "Ersetzen",
+    importErrors: {
+      tooLarge: "Die Datei ist zu groß für einen Spielstand.",
+      notSave: "Das ist keine Sicherung von Steinpaar.",
+      newer: "Die Datei stammt von einer neueren Version. Bitte die App neu laden.",
+      damaged: "Die Datei ist beschädigt oder verändert.",
+    },
+    backupReminder: "Neuer Fortschritt ist seit über zwei Wochen nicht gesichert.",
+    backupNow: "Jetzt sichern",
     notices: {
       corrupt: "Der gespeicherte Fortschritt war unlesbar. Er wurde gesichert, du startest neu.",
       newer: "Der Spielstand stammt von einer neueren Version. Bitte die App neu laden; bis dahin wird nichts gespeichert.",
@@ -184,6 +230,34 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     bonusText: "Then this level can earn 1 star at most.",
     useBonus: "Use bonus",
     bonusLabel: (name, left) => `${name}, ${left} as bonus`,
+    backup: "Backup",
+    backupIntro:
+      "Your progress is stored on this device only. If you delete the site data or change devices, you restore it from a saved file.",
+    lastBackup: (date) => (date ? `Last backup: ${date}` : "Never backed up"),
+    storageState: {
+      protected: "The browser will not clear this storage on its own.",
+      unprotected: "The browser may delete this storage when space runs short.",
+      unknown: "Whether the browser protects the storage cannot be determined here.",
+    },
+    exportFile: "Save file",
+    shareFile: "Share",
+    importFile: "Load file",
+    exported: "Backup created. Check that the file is among your downloads.",
+    shared: "Backup shared.",
+    imported: "Progress restored.",
+    importTitle: "Replace progress?",
+    importText: (date, level, stars, now) =>
+      `File from ${date}: player level ${level}, ${stars} stars. The state on this device (${now}) and a running game will be lost.`,
+    standing: (level, stars) => `player level ${level}, ${stars} stars`,
+    replace: "Replace",
+    importErrors: {
+      tooLarge: "The file is too large for a save.",
+      notSave: "This is not a Steinpaar backup.",
+      newer: "The file comes from a newer version. Please reload the app.",
+      damaged: "The file is damaged or altered.",
+    },
+    backupReminder: "New progress has not been backed up for over two weeks.",
+    backupNow: "Back up now",
     notices: {
       corrupt: "The saved progress could not be read. It was backed up and you start afresh.",
       newer: "This save comes from a newer version. Please reload the app; nothing is saved until then.",

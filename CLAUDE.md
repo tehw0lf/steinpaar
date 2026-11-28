@@ -44,6 +44,9 @@ The UI changes a game only through the `GameAdapter` interface. It reads
   leaves the inventory in the same write that uses it. Progress is never dropped
   silently: an unreadable document is backed up, a newer schema is not written.
   Validate everything read from storage in `schema.ts`.
+- `transfer.ts` – the backup file. Treat an imported file as untrusted: size
+  limit, kind, checksum and `readProfile`. Only mark progress as saved once the
+  file has actually left the app.
 - `src/lib/adapter/local.ts` – runs the engine in the browser, keeps the clock,
   autosaves and books each campaign win exactly once. Storage may be unavailable;
   the game must keep working then. A change of the save format needs a migration
