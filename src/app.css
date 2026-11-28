@@ -2,6 +2,7 @@
   color-scheme: light;
   --bg: #1f6f5c;
   --surface: #f6f1e1;
+  --on-surface: #1f2a27;
   --text: #ffffff;
   --muted: #e3f1ec;
   --accent: #ffc247;
@@ -12,6 +13,7 @@ html[data-theme="dark"] {
   color-scheme: dark;
   --bg: #1c2422;
   --surface: #34423e;
+  --on-surface: #f1f6f4;
   --text: #f1f6f4;
   --muted: #a9bab5;
 }
@@ -44,14 +46,22 @@ button {
   background: none;
   border: none;
   cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
 }
 
-header button:not(.primary) {
-  color: var(--header-button-text, #1f2a27);
+button.primary {
+  padding: 0 14px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
 }
 
-html[data-theme="dark"] header button:not(.primary) {
-  --header-button-text: #f1f6f4;
+button.secondary {
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--on-surface);
 }
 
 button:focus-visible {

@@ -9,7 +9,8 @@ import { isFree } from "../src/lib/engine/rules.ts";
 import { matches, matchKey, tileGroups } from "../src/lib/engine/tiles.ts";
 import { EngineError, type GameState, type Layout } from "../src/lib/engine/types.ts";
 
-const tap = (state: GameState, tile: number) => reduce(state, { type: "tap", tile });
+const tap = (state: GameState, tile: number) => reduce(state, { type: "tap", tile, at: 0 });
+const budget = { hint: 0, undo: 0, peek: 0, shuffle: 0 };
 const hasCode = (code: string) => (e: unknown) => e instanceof EngineError && e.code === code;
 
 test("Steinsatz: 144 Steine, jedes Paar passt, Gruppen sind untereinander verschieden", () => {
@@ -56,7 +57,7 @@ test("Massensimulation: jeder Deal ist über die Engine vollständig lösbar", (
     for (const difficulty of [0, 0.5, 1]) {
       for (let seed = 1; seed <= 1000; seed++) {
         const { solution } = generateDeal(layout, seed, difficulty);
-        let state = createGame({ layoutId: layout.id, seed, difficulty });
+        let state = createGame({ layoutId: layout.id, seed, difficulty, budget });
         for (const [a, b] of solution) state = tap(tap(state, a), b);
         assert.equal(state.status, "won", `${layout.id} seed ${seed} d ${difficulty}`);
         assert.equal(state.mismatches + state.blockedTaps, 0);
@@ -112,7 +113,7 @@ test("Ungültige Layouts werden abgelehnt", () => {
 });
 
 test("Reducer: wählen, abwählen, Fehlgriff, blockiert, Paar", () => {
-  const options = { layoutId: "pagode", seed: 5, difficulty: 0 };
+  const options = { layoutId: "pagode", seed: 5, difficulty: 0, budget };
   const start = createGame(options);
   const layout = getLayout("pagode");
   const { solution } = generateDeal(layout, 5, 0);
@@ -137,7 +138,7 @@ test("Reducer: wählen, abwählen, Fehlgriff, blockiert, Paar", () => {
   assert.deepEqual(mismatch.events, [{ type: "mismatch", tiles: [a, other] }]);
 
   const matched = tap(selected, b);
-  assert.deepEqual(matched.history, [[a, b]]);
+  assert.deepEqual(matched.history, [{ tiles: [a, b], at: 0 }]);
   assert.ok(matched.removed[a] && matched.removed[b]);
   assert.throws(() => tap(matched, a), hasCode("tileRemoved"));
   assert.throws(() => tap(matched, -1), hasCode("unknownTile"));

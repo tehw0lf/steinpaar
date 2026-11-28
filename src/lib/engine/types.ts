@@ -29,44 +29,87 @@ export type Face =
   | `flower-${BonusNumber}`
   | `season-${BonusNumber}`;
 
+/** Begrenzte Hilfen; das Budget gilt pro Spiel. */
+export const HELPS = ["hint", "undo", "peek", "shuffle"] as const;
+export type Help = (typeof HELPS)[number];
+export type Budget = Record<Help, number>;
+
 export type GameEvent =
   | { type: "selected"; tile: number }
   | { type: "deselected"; tile: number }
   | { type: "matched"; tiles: [number, number] }
   | { type: "mismatch"; tiles: [number, number] }
   | { type: "blocked"; tile: number }
-  | { type: "won" };
+  | { type: "hint"; tiles: [number, number] }
+  | { type: "undone"; tiles: [number, number] }
+  /** `below` von oben nach unten */
+  | { type: "peek"; tile: number; below: number[] }
+  | { type: "shuffled" }
+  | { type: "stuck" }
+  | { type: "won" }
+  | { type: "lost" };
 
-export type GameStatus = "playing" | "won";
+/** `stuck`: kein freies Paar, aber Rückgängig oder Mischen kann noch retten. */
+export type GameStatus = "playing" | "stuck" | "won" | "lost";
+
+export interface Match {
+  tiles: [number, number];
+  /** gespielte Millisekunden beim Abräumen */
+  at: number;
+}
 
 export interface GameState {
   layoutId: string;
   seed: number;
   /** 0 (leicht) bis 1 (viele Fallen) */
   difficulty: number;
+  /** zweiter Versuch mit demselben Deal */
+  retry: boolean;
   /** Index = Index der Position im Layout */
   faces: Face[];
   removed: boolean[];
   selected: number | null;
+  /** per Hinweis markiertes Paar */
+  hinted: [number, number] | null;
   /** abgeräumte Paare in Spielreihenfolge */
-  history: [number, number][];
+  history: Match[];
   /** zwei freie, aber nicht passende Steine gewählt */
   mismatches: number;
   /** blockierten Stein angetippt */
   blockedTaps: number;
+  /** verbleibende und verbrauchte Hilfen */
+  budget: Budget;
+  used: Budget;
+  /** gespielte Millisekunden bei der letzten Aktion */
+  elapsed: number;
   status: GameStatus;
   /** Ereignisse der letzten Aktion */
   events: GameEvent[];
 }
 
-export type Action = { type: "tap"; tile: number };
+export type Command =
+  | { type: "tap"; tile: number }
+  | { type: "hint" }
+  | { type: "undo" }
+  | { type: "peek"; tile: number }
+  | { type: "shuffle" }
+  | { type: "giveUp" };
+
+/** Die Engine hat keine Uhr: Jede Aktion bringt die gespielte Zeit mit. */
+export type Action = Command & { at: number };
 
 export const ENGINE_ERROR_CODES = [
   "invalidLayout",
   "noDeal",
+  "invalidAction",
   "unknownTile",
   "tileRemoved",
   "gameOver",
+  "gameStuck",
+  "noBudget",
+  "nothingToUndo",
+  "nothingBelow",
+  "cannotShuffle",
 ] as const;
 
 export type EngineErrorCode = (typeof ENGINE_ERROR_CODES)[number];
