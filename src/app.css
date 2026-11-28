@@ -7,6 +7,9 @@
   --muted: #e3f1ec;
   --accent: #ffc247;
   --accent-text: #231a05;
+  --tile-border: #9a8c63;
+  --tile-edge: #c4ad72;
+  --tile-edge-dark: #8f7a45;
 }
 
 html[data-theme="dark"] {
@@ -16,6 +19,52 @@ html[data-theme="dark"] {
   --on-surface: #f1f6f4;
   --text: #f1f6f4;
   --muted: #a9bab5;
+}
+
+/* Weihnachtsdesign: verschneiter Tag */
+html[data-season="winter"] {
+  --bg: #dce9f7;
+  --surface: #ffffff;
+  --on-surface: #17253f;
+  --text: #17253f;
+  --muted: #40527a;
+  --accent: #1f4e96;
+  --accent-text: #ffffff;
+  --star: #b87400;
+  --tile-border: #7f9cc2;
+  --tile-edge: #b9d4ee;
+  --tile-edge-dark: #6c8cb8;
+  --snow: #ffffff;
+  --wire: #40527a;
+}
+
+/* Weihnachtsdesign: Winternacht */
+html[data-season="winter"][data-theme="dark"] {
+  --bg: #0f1d3a;
+  --surface: #22355e;
+  --on-surface: #f2f6ff;
+  --text: #f2f6ff;
+  --muted: #b4c4e8;
+  --accent: #ffc95c;
+  --accent-text: #241a05;
+  --star: #ffc95c;
+  --tile-border: #8aa6c9;
+  --tile-edge: #cfe3f5;
+  --tile-edge-dark: #7f9cc2;
+  --snow: rgba(255, 255, 255, 0.75);
+  --wire: #7588b5;
+}
+
+html[data-season="winter"] body {
+  /* heller Winterhimmel */
+  background: linear-gradient(#f4f9ff, var(--bg) 40%);
+}
+
+html[data-season="winter"][data-theme="dark"] body {
+  /* warmes Licht von oben */
+  background:
+    radial-gradient(900px 360px at 50% -80px, rgba(255, 201, 92, 0.28), transparent 70%),
+    var(--bg);
 }
 
 * {

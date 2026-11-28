@@ -90,7 +90,7 @@
 
   .stars {
     font-size: 3rem;
-    color: var(--accent);
+    color: var(--star, var(--accent));
   }
 
   .off {

@@ -6,9 +6,16 @@ export interface Settings {
   lang: Lang;
   /** zuletzt gewählte Stufe */
   level: LevelId;
+  /** Weihnachtsdesign automatisch zur Weihnachtszeit */
+  festive: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: "light", lang: "de", level: "medium" };
+export const DEFAULT_SETTINGS: Settings = {
+  theme: "light",
+  lang: "de",
+  level: "medium",
+  festive: true,
+};
 
 const KEY = "steinpaar-settings";
 
@@ -19,6 +26,7 @@ export function parseSettings(raw: string | null): Settings {
       theme: value?.theme === "dark" ? "dark" : "light",
       lang: LANGS.find((l) => l === value?.lang) ?? DEFAULT_SETTINGS.lang,
       level: LEVEL_IDS.find((l) => l === value?.level) ?? DEFAULT_SETTINGS.level,
+      festive: value?.festive !== false,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

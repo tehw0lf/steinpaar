@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test.ts";
 import { CHAPTERS } from "../src/lib/progression/catalog.ts";
 import { counter, freePair, resume, savedGame, startFree, tile } from "./helpers.ts";
 

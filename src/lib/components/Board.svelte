@@ -87,12 +87,12 @@
     display: flex;
     width: var(--tile);
     height: calc(var(--tile) * 4 / 3);
-    border: 1px solid #9a8c63;
+    border: 1px solid var(--tile-border);
     border-radius: calc(var(--tile) * 0.14);
     background: #fdf8e8;
     box-shadow:
-      calc(var(--tile) * 0.05) calc(var(--tile) * 0.05) 0 #c4ad72,
-      calc(var(--tile) * 0.1) calc(var(--tile) * 0.1) 0 #8f7a45,
+      calc(var(--tile) * 0.05) calc(var(--tile) * 0.05) 0 var(--tile-edge),
+      calc(var(--tile) * 0.1) calc(var(--tile) * 0.1) 0 var(--tile-edge-dark),
       calc(var(--tile) * 0.18) calc(var(--tile) * 0.18) 8px rgba(0, 0, 0, 0.4);
     touch-action: manipulation;
   }

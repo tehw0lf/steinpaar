@@ -16,14 +16,17 @@
   } from "./lib/progression/catalog.ts";
   import type { LevelId } from "./lib/progression/levels.ts";
   import { isChapterOpen, isLevelOpen, totalStars } from "./lib/progression/profile.ts";
+  import { isFestive } from "./lib/season.ts";
   import { loadSettings, saveSettings } from "./lib/settings.ts";
   import { SAVE_KEY } from "./lib/storage/store.ts";
   import Board from "./lib/components/Board.svelte";
   import CampaignMap from "./lib/components/CampaignMap.svelte";
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
+  import Garland from "./lib/components/Garland.svelte";
   import LevelPicker from "./lib/components/LevelPicker.svelte";
   import ResultPanel from "./lib/components/ResultPanel.svelte";
   import Reveal from "./lib/components/Reveal.svelte";
+  import Snow from "./lib/components/Snow.svelte";
   import Toolbar from "./lib/components/Toolbar.svelte";
 
   type View = "map" | "free" | "game";
@@ -35,6 +38,9 @@
   }
 
   const REVEAL_MS = 3000;
+  const CELEBRATION_MS = 3500;
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  const defaultThemeColor = themeColor?.getAttribute("content") ?? "";
 
   const adapter = new LocalAdapter();
   let settings = $state(loadSettings());
@@ -48,8 +54,12 @@
   let now = $state(0);
   let revealTimer: ReturnType<typeof setTimeout> | undefined;
   let persisted = false;
+  let season = $state(isFestive(new Date()));
+  let celebrating = $state(false);
+  let celebrationTimer: ReturnType<typeof setTimeout> | undefined;
 
   const t = $derived(TRANSLATIONS[settings.lang]);
+  const festive = $derived(season && settings.festive);
   const game = $derived(snapshot.game);
   const mode = $derived(snapshot.mode);
   const rules = $derived(mode ? rulesFor(mode)! : null);
@@ -91,6 +101,7 @@
       now = adapter.elapsed();
       const peek = next.game?.events.find((event) => event.type === "peek");
       if (peek) peeking = false;
+      if (next.game?.events.some((event) => event.type === "won")) celebrate();
       reveal(peek ? peek.below.map((tile) => next.game!.faces[tile]) : null);
       // Chrome entscheidet ohne Rückfrage; nach einem Sieg gibt es etwas zu schützen.
       if (next.reward && !persisted) {
@@ -99,6 +110,18 @@
       }
     }),
   );
+
+  function celebrate() {
+    celebrating = true;
+    clearTimeout(celebrationTimer);
+    celebrationTimer = setTimeout(() => (celebrating = false), CELEBRATION_MS);
+  }
+
+  /** Eine installierte App bleibt oft über Tage offen. */
+  function onVisibility() {
+    season = isFestive(new Date());
+    syncClock();
+  }
 
   /** Die Uhr steht, solange das Brett nicht zu sehen ist. */
   function syncClock() {
@@ -214,11 +237,16 @@
   onDestroy(() => {
     clearInterval(ticker);
     clearTimeout(revealTimer);
+    clearTimeout(celebrationTimer);
   });
 
   $effect(() => {
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.lang = settings.lang;
+    if (festive) document.documentElement.dataset.season = "winter";
+    else delete document.documentElement.dataset.season;
+    const winter = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    themeColor?.setAttribute("content", festive ? winter : defaultThemeColor);
     saveSettings(settings);
   });
 </script>
@@ -229,7 +257,7 @@
     if (event.key === SAVE_KEY || event.key === null) adapter.reload();
   }}
 />
-<svelte:document onvisibilitychange={syncClock} />
+<svelte:document onvisibilitychange={onVisibility} />
 
 <header>
   <div class="title">
@@ -245,6 +273,18 @@
   {#if view === "game"}
     <button class="primary" onclick={toMap}>{t.map}</button>
   {:else}
+    {#if season}
+      <button
+        class="secondary festive"
+        aria-label={t.festiveDesign}
+        aria-pressed={settings.festive}
+        onclick={() => (settings.festive = !settings.festive)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" />
+        </svg>
+      </button>
+    {/if}
     <button
       class="secondary"
       aria-label={settings.theme === "light" ? t.darkTheme : t.lightTheme}
@@ -261,6 +301,12 @@
     </button>
   {/if}
 </header>
+
+{#if festive}
+  <Garland />
+  <Snow />
+  {#if celebrating}<Snow burst />{/if}
+{/if}
 
 <!-- liegt über der Kopfzeile, damit beim Wählen kein Stein verdeckt wird -->
 {#if view === "game" && (error || peeking)}
@@ -354,6 +400,21 @@
 
   h1 {
     font-size: 1.15rem;
+  }
+
+  .festive svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .festive[aria-pressed="false"] {
+    opacity: 0.55;
   }
 
   .title p {
