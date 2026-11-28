@@ -1,6 +1,7 @@
 import type { Command, EngineErrorCode, GameState } from "../engine/types.ts";
 import type { GameMode } from "../progression/catalog.ts";
 import type { Profile, Reward } from "../progression/profile.ts";
+import type { Backup } from "../storage/schema.ts";
 import type { Notice } from "../storage/store.ts";
 
 /** Alles, was die Oberfläche anzeigt. */
@@ -10,6 +11,7 @@ export interface Snapshot {
   /** Belohnung der laufenden Partie, sobald ihr Sieg verbucht ist */
   reward: Reward | null;
   profile: Profile;
+  backup: Backup | null;
   notice: Notice | null;
 }
 
@@ -22,6 +24,12 @@ export interface GameAdapter {
   /** derselbe Deal noch einmal, höchstens zwei Sterne */
   retry(): void;
   dispatch(command: Command): void;
+  /** Inhalt der Sicherungsdatei und der Stand, den sie enthält */
+  exportProgress(): { text: string; backup: Backup };
+  /** erst aufrufen, wenn die Datei das Gerät wirklich verlassen hat */
+  markBackedUp(backup: Backup): void;
+  /** Ersetzt den Fortschritt und verwirft die Partie; `false`, wenn nicht geschrieben werden darf. */
+  importProgress(profile: Profile): boolean;
   /** Stand neu lesen, z. B. nach Änderungen in einem zweiten Tab */
   reload(): void;
   /** hält die Uhr an, z. B. wenn das Brett nicht sichtbar ist */

@@ -6,10 +6,11 @@ import { createGame, reduce } from "../engine/engine.ts";
 import { GENERATOR_VERSION } from "../engine/generator.ts";
 import { EngineError, type Action, type Command, type EngineErrorCode, type GameState } from "../engine/types.ts";
 import { campaignLevel, rulesFor, type GameMode } from "../progression/catalog.ts";
-import { applyWin, isLevelOpen } from "../progression/profile.ts";
+import { applyWin, isLevelOpen, type Profile } from "../progression/profile.ts";
 import { score, stars } from "../progression/scoring.ts";
-import type { SaveData, SavedGame } from "../storage/schema.ts";
+import type { Backup, SaveData, SavedGame } from "../storage/schema.ts";
 import { browserStorage, load, write, type Notice, type Storage } from "../storage/store.ts";
+import { createExport } from "../storage/transfer.ts";
 import type { GameAdapter, Snapshot } from "./types.ts";
 
 const isOver = (state: GameState) => state.status === "won" || state.status === "lost";
@@ -34,6 +35,8 @@ export class LocalAdapter implements GameAdapter {
   private listeners = new Set<(snapshot: Snapshot) => void>();
   private storage: Storage | null;
   private clock: () => number;
+  /** Kalenderzeit, für das Alter der letzten Sicherung */
+  private date: () => number;
   /** Uhrzeit, seit der die Spielzeit läuft; `null`, solange sie steht */
   private since: number | null = null;
   private paused = false;
@@ -41,9 +44,11 @@ export class LocalAdapter implements GameAdapter {
   constructor(
     storage: Storage | null = browserStorage(),
     clock: () => number = () => performance.now(),
+    date: () => number = () => Date.now(),
   ) {
     this.storage = storage;
     this.clock = clock;
+    this.date = date;
     this.read();
   }
 
@@ -56,6 +61,34 @@ export class LocalAdapter implements GameAdapter {
   reload(): void {
     this.read();
     this.emit();
+  }
+
+  exportProgress(): { text: string; backup: Backup } {
+    const backup = { at: this.date(), xp: this.data.profile.xp };
+    return { text: createExport(this.data.profile, backup.at), backup };
+  }
+
+  markBackedUp(backup: Backup): void {
+    this.data.backup = backup;
+    // Ereignisse der letzten Aktion nicht erneut melden (Schauer, Lupe)
+    if (this.state) this.state = { ...this.state, events: [] };
+    this.publish();
+  }
+
+  importProgress(profile: Profile): boolean {
+    if (!this.writable) return false;
+    // Die Partie gehört zum alten Inventar und kann nicht mitkommen.
+    this.data = {
+      ...this.data,
+      profile,
+      game: null,
+      backup: { at: this.date(), xp: profile.xp },
+    };
+    this.state = null;
+    this.since = null;
+    this.notice = null;
+    this.publish();
+    return true;
   }
 
   newGame(mode: GameMode, seed: number): void {
@@ -141,6 +174,8 @@ export class LocalAdapter implements GameAdapter {
     const result = applyWin(this.data.profile, level, earned, score(this.state, level));
     this.data.profile = result.profile;
     game.reward = result.reward;
+    // Ab dem ersten Sieg gibt es etwas, das noch nicht gesichert ist.
+    this.data.backup ??= { at: this.date(), xp: 0 };
     return true;
   }
 
@@ -194,6 +229,7 @@ export class LocalAdapter implements GameAdapter {
       mode: this.data.game?.mode ?? null,
       reward: this.data.game?.reward ?? null,
       profile: this.data.profile,
+      backup: this.data.backup,
       notice: this.notice,
     };
   }

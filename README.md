@@ -48,12 +48,21 @@ snow, a string of lights, icy tile edges and a short shower after a win. It can 
 switched off on the map, and follows the light and dark theme. Tile faces never
 change.
 
+## Backup
+
+Progress lives on the device only. Under "Backup" it can be saved as a file and
+loaded again, for example after deleting the site data or on another device. A
+running game is not part of the file, and loading one replaces the progress after
+a confirmation. The map reminds you when new progress has not been saved for two
+weeks. The checksum detects damaged files; it is no protection against editing
+your own progress.
+
 ## Status
 
 German and English, light and dark theme. Progress and the running game are
 stored on the device only.
 
-Planned: export and import of the progress, cosmetics and more modes.
+Planned: cosmetics and more modes.
 
 ## Development
 

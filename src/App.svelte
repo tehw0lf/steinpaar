@@ -19,6 +19,8 @@
   import { isFestive } from "./lib/season.ts";
   import { loadSettings, saveSettings } from "./lib/settings.ts";
   import { SAVE_KEY } from "./lib/storage/store.ts";
+  import { isBackupDue } from "./lib/storage/transfer.ts";
+  import BackupPanel from "./lib/components/BackupPanel.svelte";
   import Board from "./lib/components/Board.svelte";
   import CampaignMap from "./lib/components/CampaignMap.svelte";
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
@@ -29,7 +31,7 @@
   import Snow from "./lib/components/Snow.svelte";
   import Toolbar from "./lib/components/Toolbar.svelte";
 
-  type View = "map" | "free" | "game";
+  type View = "map" | "free" | "game" | "backup";
   interface Question {
     title: string;
     text: string;
@@ -60,6 +62,7 @@
 
   const t = $derived(TRANSLATIONS[settings.lang]);
   const festive = $derived(season && settings.festive);
+  const backupDue = $derived(isBackupDue(snapshot.profile, snapshot.backup, Date.now()));
   const game = $derived(snapshot.game);
   const mode = $derived(snapshot.mode);
   const rules = $derived(mode ? rulesFor(mode)! : null);
@@ -143,7 +146,7 @@
    * Der Verlauf hat höchstens einen Eintrag über der Karte, damit die
    * Zurück-Taste immer zu ihr führt.
    */
-  function open(next: "free" | "game") {
+  function open(next: Exclude<View, "map">) {
     if (history.state?.view) history.replaceState({ view: next }, "");
     else history.pushState({ view: next }, "");
     show(next);
@@ -327,6 +330,19 @@
       onlevel={(chosen) => chooseLevel(chosen.id)}
       onfree={() => open("free")}
       onresume={running ? () => open("game") : null}
+      onbackup={() => open("backup")}
+      due={backupDue}
+    />
+  {:else if view === "backup"}
+    <BackupPanel
+      profile={snapshot.profile}
+      backup={snapshot.backup}
+      {t}
+      lang={settings.lang}
+      onexport={() => adapter.exportProgress()}
+      onsaved={(backup) => adapter.markBackedUp(backup)}
+      onimport={(profile) => adapter.importProgress(profile)}
+      onmap={toMap}
     />
   {:else if view === "free"}
     <LevelPicker

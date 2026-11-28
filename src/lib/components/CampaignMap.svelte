@@ -22,12 +22,17 @@
     onlevel,
     onfree,
     onresume,
+    onbackup,
+    due,
   }: {
     profile: Profile;
     t: Texts;
     onlevel: (level: CampaignLevel) => void;
     onfree: () => void;
     onresume: (() => void) | null;
+    onbackup: () => void;
+    /** ungesicherter Fortschritt, an den erinnert werden soll */
+    due: boolean;
   } = $props();
 
   const rank = $derived(playerLevel(profile.xp));
@@ -45,6 +50,12 @@
 
 <div class="map">
   <section class="profile">
+    {#if due}
+      <p class="reminder" role="status">
+        <span>{t.backupReminder}</span>
+        <button class="primary" onclick={onbackup}>{t.backupNow}</button>
+      </p>
+    {/if}
     <div class="rank">
       <strong>{t.playerLevel(rank.level)}</strong>
       <span>{t.experience(rank.into, rank.needed)}</span>
@@ -61,6 +72,7 @@
     <div class="actions">
       {#if onresume}<button class="primary" onclick={onresume}>{t.resume}</button>{/if}
       <button class="secondary" onclick={onfree}>{t.freePlay}</button>
+      <button class="secondary" onclick={onbackup}>{t.backup}</button>
     </div>
   </section>
 
@@ -150,7 +162,21 @@
 
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .reminder {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+  }
+
+  .reminder button {
+    white-space: nowrap;
   }
 
   h2 {
