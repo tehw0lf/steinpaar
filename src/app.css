@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light;
+  --bg: #1f6f5c;
+  --surface: #f6f1e1;
+  --text: #ffffff;
+  --muted: #e3f1ec;
+  --accent: #ffc247;
+  --accent-text: #231a05;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2422;
+  --surface: #34423e;
+  --text: #f1f6f4;
+  --muted: #a9bab5;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+body {
+  font-family: ui-rounded, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100dvh;
+  overflow: hidden;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+header button:not(.primary) {
+  color: var(--header-button-text, #1f2a27);
+}
+
+html[data-theme="dark"] header button:not(.primary) {
+  --header-button-text: #f1f6f4;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
