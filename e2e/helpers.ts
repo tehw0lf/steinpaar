@@ -10,7 +10,7 @@ import { LEVELS, type LevelId } from "../src/lib/progression/levels.ts";
 
 export async function startGame(page: Page, level = "Mittel") {
   await page.goto("/");
-  await page.getByRole("button", { name: new RegExp(`^${level}`) }).click();
+  await page.getByRole("button", { name: level }).click();
   await expect(page.getByTestId("tiles-left")).toHaveText("96 Steine");
 }
 
