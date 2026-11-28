@@ -34,6 +34,11 @@ test("Paar abräumen, neu laden, Stand ist noch da", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("robots.txt wird ausgeliefert, nicht die App-Seite", async ({ request }) => {
+  const response = await request.get("/robots.txt");
+  expect(await response.text()).toMatch(/^User-agent: \*/);
+});
+
 test("das Brett passt auf den Bildschirm und läuft offline", async ({ page, context }) => {
   await page.goto("/");
   const viewport = page.viewportSize()!;
