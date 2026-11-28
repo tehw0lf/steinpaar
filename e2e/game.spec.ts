@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, SUMMER, test } from "./test.ts";
 import { almostWon, counter, help, resume, startFree, stuck, tile } from "./helpers.ts";
 
 test("kein Stein verrät, ob er frei ist", async ({ page }) => {
@@ -45,16 +45,20 @@ test("Hinweis, Zurück und Lupe verbrauchen ihr Budget", async ({ page }) => {
   await expect(page.getByTestId("reveal")).toBeHidden({ timeout: 5000 });
 });
 
-test("die Zeit läuft und steht auf der Karte", async ({ page }) => {
-  await page.clock.install();
-  await startFree(page);
-  const timer = page.getByTestId("timer");
-  await page.clock.runFor(3000);
-  await expect(timer).toHaveText("0:03");
-  await page.getByRole("button", { name: "Karte" }).click();
-  await page.clock.runFor(60_000);
-  await page.getByRole("button", { name: "Fortsetzen" }).click();
-  await expect(timer).toHaveText("0:03");
+test.describe("Spielzeit", () => {
+  test.use({ today: null });
+
+  test("die Zeit läuft und steht auf der Karte", async ({ page }) => {
+    await page.clock.install({ time: new Date(SUMMER) });
+    await startFree(page);
+    const timer = page.getByTestId("timer");
+    await page.clock.runFor(3000);
+    await expect(timer).toHaveText("0:03");
+    await page.getByRole("button", { name: "Karte" }).click();
+    await page.clock.runFor(60_000);
+    await page.getByRole("button", { name: "Fortsetzen" }).click();
+    await expect(timer).toHaveText("0:03");
+  });
 });
 
 test("Sackgasse, Aufgeben, Niederlage und Wiederholung", async ({ page }) => {

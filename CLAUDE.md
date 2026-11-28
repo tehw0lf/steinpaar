@@ -63,6 +63,16 @@ After changing a layout or the catalog run `node --experimental-strip-types
 tools/calibrate.ts`: a simple strategy without helps must win at least 25 % of
 the deals of every level (`tests/calibration.test.ts`).
 
+## Season
+
+`season.ts` decides when the winter design shows; `data-season="winter"` on
+`<html>` switches the CSS variables. Keep it purely visual: tile faces stay as
+they are, the snow stays behind the board and catches no taps, and motion respects
+`prefers-reduced-motion`. A test checks the contrast of both winter palettes.
+
+End-to-end tests import `test` from `e2e/test.ts`, which fixes the date outside
+the season so they behave the same all year.
+
 ## Security headers
 
 `security-headers.conf` allows scripts from `'self'` only. No inline scripts, no

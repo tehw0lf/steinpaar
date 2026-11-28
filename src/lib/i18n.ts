@@ -33,6 +33,7 @@ export interface Texts {
   lightTheme: string;
   darkTheme: string;
   switchLanguage: string;
+  festiveDesign: string;
   tilesLeft: (n: number) => string;
   board: string;
   hiddenTile: string;
@@ -106,6 +107,7 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     lightTheme: "Helles Design",
     darkTheme: "Dunkles Design",
     switchLanguage: "Switch to English",
+    festiveDesign: "Weihnachtsdesign",
     tilesLeft: (n) => `${n} Steine`,
     board: "Spielfeld",
     hiddenTile: "Verdeckter Stein",
@@ -189,6 +191,7 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     lightTheme: "Light theme",
     darkTheme: "Dark theme",
     switchLanguage: "Auf Deutsch wechseln",
+    festiveDesign: "Christmas design",
     tilesLeft: (n) => `${n} tiles`,
     board: "Board",
     hiddenTile: "Hidden tile",

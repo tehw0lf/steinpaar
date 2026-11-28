@@ -397,5 +397,6 @@ test("Einstellungen: ungültige Eingaben fallen auf den Standard zurück", () =>
     theme: "dark",
     lang: "en",
     level: "hard",
+    festive: true,
   });
 });

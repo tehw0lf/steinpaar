@@ -45,7 +45,7 @@
     display: flex;
     width: 42px;
     height: 56px;
-    border: 1px solid #9a8c63;
+    border: 1px solid var(--tile-border);
     border-radius: 6px;
     background: #fdf8e8;
   }

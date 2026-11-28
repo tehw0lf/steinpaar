@@ -41,6 +41,13 @@ chapters open with the total number of stars.
   at the same deal earns two stars at most.
 - No tile is dimmed or highlighted to show whether it is free.
 
+## Christmas design
+
+From the first Advent Sunday through 6 January the app dresses up for winter:
+snow, a string of lights, icy tile edges and a short shower after a win. It can be
+switched off on the map, and follows the light and dark theme. Tile faces never
+change.
+
 ## Status
 
 German and English, light and dark theme. Progress and the running game are
