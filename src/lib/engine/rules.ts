@@ -44,6 +44,24 @@ export function isFree(layout: Layout, removed: readonly boolean[], tile: number
   return !n.left.some(present) || !n.right.some(present);
 }
 
+/** Liegt noch etwas auf dem Stein? */
+export function isCovered(layout: Layout, removed: readonly boolean[], tile: number): boolean {
+  return neighbors(layout)[tile].above.some((i) => !removed[i]);
+}
+
+/** Alle noch liegenden Steine unter `tile`, von oben nach unten. */
+export function tilesBelow(layout: Layout, removed: readonly boolean[], tile: number): number[] {
+  const p = layout.positions[tile];
+  return layout.positions
+    .map((other, i) => ({ other, i }))
+    .filter(
+      ({ other, i }) =>
+        !removed[i] && other.z < p.z && overlaps(other.x, p.x) && overlaps(other.y, p.y),
+    )
+    .sort((a, b) => b.other.z - a.other.z || a.i - b.i)
+    .map(({ i }) => i);
+}
+
 export function freeTiles(layout: Layout, removed: readonly boolean[]): number[] {
   return layout.positions.map((_, i) => i).filter((i) => isFree(layout, removed, i));
 }

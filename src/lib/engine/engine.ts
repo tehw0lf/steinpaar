@@ -1,42 +1,78 @@
 /** Reiner Reducer: kein DOM, keine Timer, keine Seiteneffekte. */
-import { generateDeal } from "./generator.ts";
+import { generateDeal, reshuffle } from "./generator.ts";
 import { getLayout } from "./layouts/index.ts";
-import { isFree } from "./rules.ts";
+import { createRandom } from "./rng.ts";
+import { isFree, tilesBelow } from "./rules.ts";
+import { evaluate, freePairs } from "./status.ts";
 import { matches } from "./tiles.ts";
-import { EngineError, type Action, type GameState } from "./types.ts";
+import {
+  EngineError,
+  type Action,
+  type Budget,
+  type GameEvent,
+  type GameState,
+  type Help,
+  type Layout,
+} from "./types.ts";
 
 export interface NewGame {
   layoutId: string;
   seed: number;
   difficulty: number;
+  budget: Budget;
+  retry?: boolean;
 }
 
-export function createGame({ layoutId, seed, difficulty }: NewGame): GameState {
+export function createGame(options: NewGame): GameState {
+  const { layoutId, seed, difficulty, budget, retry = false } = options;
   const { faces } = generateDeal(getLayout(layoutId), seed, difficulty);
   return {
     layoutId,
     seed,
     difficulty,
+    retry,
     faces,
     removed: faces.map(() => false),
     selected: null,
+    hinted: null,
     history: [],
     mismatches: 0,
     blockedTaps: 0,
+    budget: { ...budget },
+    used: { hint: 0, undo: 0, peek: 0, shuffle: 0 },
+    elapsed: 0,
     status: "playing",
     events: [],
   };
 }
 
-export function reduce(state: GameState, action: Action): GameState {
-  const { tile } = action;
-  if (state.status !== "playing") throw new EngineError("gameOver", "The game is over");
+/** Bucht eine Hilfe ab. */
+function spend(state: GameState, help: Help): GameState {
+  if (state.budget[help] <= 0) throw new EngineError("noBudget", `No ${help} left`);
+  return {
+    ...state,
+    budget: { ...state.budget, [help]: state.budget[help] - 1 },
+    used: { ...state.used, [help]: state.used[help] + 1 },
+  };
+}
+
+/** Setzt den Status nach einer Änderung am Brett und meldet Übergänge. */
+function settle(layout: Layout, state: GameState, events: GameEvent[]): GameState {
+  const status = evaluate(layout, state);
+  const change: GameEvent[] = status === "playing" ? [] : [{ type: status }];
+  return { ...state, status, events: [...events, ...change] };
+}
+
+function checkTile(state: GameState, tile: number): void {
   if (!Number.isInteger(tile) || tile < 0 || tile >= state.faces.length) {
     throw new EngineError("unknownTile", `No tile at index ${tile}`);
   }
   if (state.removed[tile]) throw new EngineError("tileRemoved", `Tile ${tile} is already gone`);
+}
 
-  if (!isFree(getLayout(state.layoutId), state.removed, tile)) {
+function tap(layout: Layout, state: GameState, tile: number): GameState {
+  checkTile(state, tile);
+  if (!isFree(layout, state.removed, tile)) {
     return { ...state, blockedTaps: state.blockedTaps + 1, events: [{ type: "blocked", tile }] };
   }
 
@@ -59,16 +95,84 @@ export function reduce(state: GameState, action: Action): GameState {
 
   const removed = state.removed.slice();
   removed[first] = removed[tile] = true;
-  const won = removed.every(Boolean);
-  return {
+  const next: GameState = {
     ...state,
     removed,
     selected: null,
-    history: [...state.history, [first, tile]],
-    status: won ? "won" : "playing",
-    events: [
-      { type: "matched", tiles: [first, tile] },
-      ...(won ? [{ type: "won" } as const] : []),
-    ],
+    hinted: null,
+    history: [...state.history, { tiles: [first, tile], at: state.elapsed }],
   };
+  return settle(layout, next, [{ type: "matched", tiles: [first, tile] }]);
+}
+
+function hint(layout: Layout, state: GameState): GameState {
+  // Solange ein Hinweis sichtbar ist, kostet erneutes Fragen nichts.
+  if (state.hinted) return { ...state, events: [{ type: "hint", tiles: state.hinted }] };
+  const paid = spend(state, "hint");
+  const pairs = freePairs(layout, state);
+  const tiles = pairs[createRandom(state.seed + paid.used.hint).int(pairs.length)];
+  return { ...paid, selected: null, hinted: tiles, events: [{ type: "hint", tiles }] };
+}
+
+function undo(layout: Layout, state: GameState): GameState {
+  const last = state.history.at(-1);
+  if (!last) throw new EngineError("nothingToUndo", "No match to take back");
+  const paid = spend(state, "undo");
+  const removed = state.removed.slice();
+  for (const tile of last.tiles) removed[tile] = false;
+  const next: GameState = {
+    ...paid,
+    removed,
+    selected: null,
+    hinted: null,
+    history: state.history.slice(0, -1),
+  };
+  return settle(layout, next, [{ type: "undone", tiles: last.tiles }]);
+}
+
+function peek(layout: Layout, state: GameState, tile: number): GameState {
+  checkTile(state, tile);
+  const below = tilesBelow(layout, state.removed, tile);
+  if (below.length === 0) throw new EngineError("nothingBelow", `Nothing below tile ${tile}`);
+  return { ...spend(state, "peek"), events: [{ type: "peek", tile, below }] };
+}
+
+function shuffle(layout: Layout, state: GameState): GameState {
+  const paid = spend(state, "shuffle");
+  const seed = (state.seed + Math.imul(paid.used.shuffle, 0x9e3779b9)) | 0;
+  const deal = reshuffle(layout, state.removed, state.faces, seed, state.difficulty);
+  if (!deal) throw new EngineError("cannotShuffle", "The remaining shape cannot be cleared");
+  const next: GameState = { ...paid, faces: deal.faces, selected: null, hinted: null };
+  return settle(layout, next, [{ type: "shuffled" }]);
+}
+
+export function reduce(state: GameState, action: Action): GameState {
+  if (state.status === "won" || state.status === "lost") {
+    throw new EngineError("gameOver", "The game is over");
+  }
+  const rescue = action.type === "undo" || action.type === "shuffle" || action.type === "giveUp";
+  if (state.status === "stuck" && !rescue) {
+    throw new EngineError("gameStuck", "No move left: undo, shuffle or give up");
+  }
+  if (!Number.isFinite(action.at)) throw new EngineError("invalidAction", "Action without time");
+
+  const layout = getLayout(state.layoutId);
+  // Die Zeit läuft nie rückwärts.
+  const timed = { ...state, elapsed: Math.max(state.elapsed, action.at) };
+  switch (action.type) {
+    case "tap":
+      return tap(layout, timed, action.tile);
+    case "hint":
+      return hint(layout, timed);
+    case "undo":
+      return undo(layout, timed);
+    case "peek":
+      return peek(layout, timed, action.tile);
+    case "shuffle":
+      return shuffle(layout, timed);
+    case "giveUp":
+      return { ...timed, status: "lost", selected: null, hinted: null, events: [{ type: "lost" }] };
+    default:
+      throw new EngineError("invalidAction", "Unknown action");
+  }
 }

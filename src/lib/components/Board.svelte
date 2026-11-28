@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getLayout } from "../engine/layouts/index.ts";
-  import { isFree } from "../engine/rules.ts";
+  import { isCovered, isFree } from "../engine/rules.ts";
   import type { GameState } from "../engine/types.ts";
   import { faceName, type Texts } from "../i18n.ts";
   import TileFace from "./TileFace.svelte";
@@ -42,21 +42,23 @@
   >
     {#each layout.positions as p, i (i)}
       {#if !game.removed[i]}
-        {@const free = isFree(layout, game.removed, i)}
+        {@const covered = isCovered(layout, game.removed, i)}
+        <!-- Bewusst kein Hinweis darauf, welche Steine frei sind; data-free dient den Tests -->
         <button
           class="tile"
-          class:blocked={!free}
           class:selected={game.selected === i}
+          class:hinted={game.hinted?.includes(i)}
           class:shake-a={shaken.includes(i) && slips % 2 === 0}
           class:shake-b={shaken.includes(i) && slips % 2 === 1}
           style:left="{((p.x / 2) + (top - p.z) * LIFT) * tile}px"
           style:top="{((p.y / 2) * RATIO + (top - p.z) * LIFT) * tile}px"
           style:z-index={p.z * 1000 + p.y * 30 + p.x}
-          aria-label={faceName(t, game.faces[i]) + (free ? "" : `, ${t.blocked}`)}
+          aria-label={covered ? t.hiddenTile : faceName(t, game.faces[i])}
           aria-pressed={game.selected === i}
           data-tile={i}
           data-face={game.faces[i]}
-          data-free={free}
+          data-free={isFree(layout, game.removed, i)}
+          data-hinted={game.hinted?.includes(i) ? "true" : undefined}
           onclick={() => ontap(i)}
         >
           <TileFace face={game.faces[i]} />
@@ -95,8 +97,10 @@
     touch-action: manipulation;
   }
 
-  .blocked {
-    filter: brightness(0.72) saturate(0.7);
+  .hinted {
+    background: #c8f2ff;
+    outline: 3px dashed #0277bd;
+    outline-offset: -3px;
   }
 
   .selected {
