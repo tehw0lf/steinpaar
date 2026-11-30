@@ -19,7 +19,7 @@ import {
 } from "../src/lib/progression/daily.ts";
 import { isModeOpen } from "../src/lib/progression/modes.ts";
 import { emptyProfile, type Profile } from "../src/lib/progression/profile.ts";
-import { emptySave, SCHEMA } from "../src/lib/storage/schema.ts";
+import { emptySave } from "../src/lib/storage/schema.ts";
 import { SAVE_KEY, type Storage } from "../src/lib/storage/store.ts";
 import { createExport, readExport } from "../src/lib/storage/transfer.ts";
 
@@ -241,5 +241,4 @@ test("Sicherung: die Serie kommt mit, Unsinniges wird abgelehnt", () => {
     const bad = { ...opened, daily: { ...daily, ...change } } as Profile;
     assert.equal(readExport(createExport(bad, 5)).ok, false, JSON.stringify(change));
   }
-  assert.equal(SCHEMA, 3);
 });

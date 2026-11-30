@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { GameState } from "../engine/types.ts";
-  import { formatTime } from "../format.ts";
+  import { formatRemaining, formatTime } from "../format.ts";
   import type { Texts } from "../i18n.ts";
   import { COSMETICS, cosmeticKey } from "../progression/cosmetics.ts";
   import type { Level } from "../progression/levels.ts";
@@ -15,6 +15,7 @@
     note,
     zen,
     daily,
+    timed,
     onnext,
     onretry,
     onnew,
@@ -30,6 +31,8 @@
     zen: boolean;
     /** beim Tagesbrett: ob der Versuch zählte, und die Serie danach */
     daily: { ranked: boolean; streak: number } | null;
+    /** beim Zeitangriff: Restzeit und Bestzeit des Bretts */
+    timed: { left: number; best: number | undefined } | null;
     onnext: (() => void) | null;
     onretry: () => void;
     /** `null`: Es gibt keine neue Verteilung (Tagesbrett) */
@@ -51,6 +54,22 @@
   <h2 id="result-title">{won ? t.wonTitle : t.lostTitle}</h2>
   {#if zen}
     {#if !won}<p>{t.tilesLeft(left)}</p>{/if}
+  {:else if timed}
+    {#if won}
+      <p class="remaining"><strong>{t.timeRemaining(formatRemaining(timed.left))}</strong></p>
+    {:else}
+      {#if timed.left <= 0}<p>{t.timeIsUp}</p>{/if}
+      <p>{t.tilesLeft(left)}</p>
+    {/if}
+    <div role="status">
+      {#if won && game.retry}
+        <p>{t.retryNoBest}</p>
+      {:else if won && timed.left === timed.best}
+        <p>{t.newBest}</p>
+      {:else if timed.best !== undefined}
+        <p>{t.bestTime(formatRemaining(timed.best))}</p>
+      {/if}
+    </div>
   {:else if won}
     <p class="stars" role="img" aria-label={t.stars(earned)} data-stars={earned}>
       {#each [1, 2, 3] as star (star)}
@@ -86,8 +105,10 @@
     <dl>
       <dt>{t.time}</dt>
       <dd>{formatTime(game.elapsed)}</dd>
-      <dt>{t.points}</dt>
-      <dd>{score(game, rules)}</dd>
+      {#if !timed}
+        <dt>{t.points}</dt>
+        <dd>{score(game, rules)}</dd>
+      {/if}
       <dt>{t.helpsUsed}</dt>
       <dd>{helpsUsed(game)}</dd>
       <dt>{t.slips}</dt>
@@ -122,13 +143,16 @@
     color: var(--star, var(--accent));
   }
 
+  .remaining {
+    font-size: 1.6rem;
+  }
+
   .off {
     opacity: 0.25;
   }
 
   dl {
     display: grid;
-    grid-template-columns: repeat(4, auto);
     grid-template-rows: auto auto;
     grid-auto-flow: column;
     column-gap: 18px;

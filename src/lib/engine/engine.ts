@@ -3,12 +3,13 @@ import { generateDeal, reshuffle } from "./generator.ts";
 import { getLayout } from "./layouts/index.ts";
 import { createRandom } from "./rng.ts";
 import { isFree, tilesBelow } from "./rules.ts";
-import { evaluate, freePairs } from "./status.ts";
+import { evaluate, freePairs, timeLeft } from "./status.ts";
 import { matches } from "./tiles.ts";
 import {
   EngineError,
   type Action,
   type Budget,
+  type Clock,
   type GameEvent,
   type GameState,
   type Help,
@@ -26,11 +27,13 @@ export interface NewGame {
   reserve?: Budget;
   /** Zurück ist unbegrenzt */
   endlessUndo?: boolean;
+  /** Zeitlimit des Zeitangriffs */
+  clock?: Clock;
 }
 
 export function createGame(options: NewGame): GameState {
   const { layoutId, seed, difficulty, budget, retry = false, reserve = noHelps() } = options;
-  const { endlessUndo = false } = options;
+  const { endlessUndo = false, clock } = options;
   const { faces } = generateDeal(getLayout(layoutId), seed, difficulty);
   return {
     layoutId,
@@ -44,6 +47,7 @@ export function createGame(options: NewGame): GameState {
     history: [],
     mismatches: 0,
     blockedTaps: 0,
+    clock: clock ? { ...clock } : null,
     endlessUndo,
     budget: { ...budget },
     used: noHelps(),
@@ -173,6 +177,22 @@ function bonus(state: GameState, help: Help): GameState {
   };
 }
 
+const lose = (state: GameState, events: GameEvent[] = []): GameState => ({
+  ...state,
+  status: "lost",
+  selected: null,
+  hinted: null,
+  events: [...events, { type: "lost" }],
+});
+
+/** Ist nach dieser Änderung noch Zeit? Fehlgriffe und Zurück können sie aufbrauchen. */
+function expire(state: GameState): GameState {
+  if (state.status === "won" || state.status === "lost") return state;
+  const left = timeLeft(state, state.elapsed);
+  if (left === null || left > 0) return state;
+  return lose(state, state.events.filter((event) => event.type !== "stuck"));
+}
+
 export function reduce(state: GameState, action: Action): GameState {
   if (state.status === "won" || state.status === "lost") {
     throw new EngineError("gameOver", "The game is over");
@@ -181,6 +201,7 @@ export function reduce(state: GameState, action: Action): GameState {
     action.type === "undo" ||
     action.type === "shuffle" ||
     action.type === "giveUp" ||
+    action.type === "timeUp" ||
     (action.type === "bonus" && action.help === "undo");
   if (state.status === "stuck" && !rescue) {
     throw new EngineError("gameStuck", "No move left: undo, shuffle or give up");
@@ -190,6 +211,17 @@ export function reduce(state: GameState, action: Action): GameState {
   const layout = getLayout(state.layoutId);
   // Die Zeit läuft nie rückwärts.
   const timed = { ...state, elapsed: Math.max(state.elapsed, action.at) };
+  const left = timeLeft(timed, timed.elapsed);
+  if (action.type === "timeUp") {
+    if (left === null) throw new EngineError("invalidAction", "Game without a clock");
+    if (left > 0) throw new EngineError("timeLeft", "There is still time left");
+    return lose(timed);
+  }
+  if (left !== null && left <= 0) throw new EngineError("timeOver", "Time is up");
+  return expire(apply(layout, timed, action));
+}
+
+function apply(layout: Layout, timed: GameState, action: Exclude<Action, { type: "timeUp" }>): GameState {
   switch (action.type) {
     case "tap":
       return tap(layout, timed, action.tile);
@@ -204,7 +236,7 @@ export function reduce(state: GameState, action: Action): GameState {
     case "bonus":
       return bonus(timed, action.help);
     case "giveUp":
-      return { ...timed, status: "lost", selected: null, hinted: null, events: [{ type: "lost" }] };
+      return lose(timed);
     default:
       throw new EngineError("invalidAction", "Unknown action");
   }

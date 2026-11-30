@@ -3,6 +3,7 @@ import { LAYOUTS } from "../engine/layouts/index.ts";
 import type { Budget } from "../engine/types.ts";
 import { DAILY_LEVEL, dailyDeal, isDate } from "./daily.ts";
 import { LEVELS, type Level, type LevelId } from "./levels.ts";
+import { TIME_ATTACK_LEVEL } from "./timeAttack.ts";
 
 export const LEVELS_PER_CHAPTER = 10;
 
@@ -70,13 +71,14 @@ export function campaignLevel(id: string): CampaignLevel | undefined {
 
 /**
  * Ein Level der Kampagne oder eine der drei Stufen auf einem wählbaren Brett:
- * als freies Spiel oder als Zen (ohne Uhr und Wertung, Zurück unbegrenzt), oder
- * das Tagesbrett eines Datums.
+ * als freies Spiel oder als Zen (ohne Uhr und Wertung, Zurück unbegrenzt), das
+ * Tagesbrett eines Datums oder der Zeitangriff auf einem wählbaren Brett.
  */
 export type GameMode =
   | { type: "free" | "zen"; level: LevelId; layoutId: string }
   | { type: "campaign"; id: string }
-  | { type: "daily"; date: string };
+  | { type: "daily"; date: string }
+  | { type: "timeAttack"; layoutId: string };
 
 /** Brett des freien Spiels, solange kein anderes gewählt ist */
 export const FREE_LAYOUT = "pagode";
@@ -88,7 +90,7 @@ export function rulesFor(mode: GameMode): (Level & { layoutId: string }) | undef
     if (!isDate(mode.date)) return undefined;
     return { ...LEVELS[DAILY_LEVEL], layoutId: dailyDeal(mode.date).layoutId };
   }
-  const level = LEVELS[mode.level];
+  const level = LEVELS[mode.type === "timeAttack" ? TIME_ATTACK_LEVEL : mode.level];
   if (!level || !LAYOUTS.some((layout) => layout.id === mode.layoutId)) return undefined;
   return { ...level, layoutId: mode.layoutId };
 }

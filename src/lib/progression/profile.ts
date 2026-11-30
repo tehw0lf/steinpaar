@@ -2,6 +2,7 @@
 import { noHelps, type Budget, type Help } from "../engine/types.ts";
 import { CHAPTERS, type CampaignLevel } from "./catalog.ts";
 import { emptyDaily, type DailyRecord } from "./daily.ts";
+import type { BestTimes } from "./timeAttack.ts";
 
 /** Reihenfolge, in der Boni vergeben werden; Mischen gibt es nie. */
 export const BONUS_HELPS = ["hint", "undo", "peek"] as const satisfies readonly Help[];
@@ -26,6 +27,8 @@ export interface Profile {
   nextBonus: number;
   /** Serie des Tagesbretts; bringt weder XP noch Boni */
   daily: DailyRecord;
+  /** beste Restzeiten im Zeitangriff */
+  timeAttack: BestTimes;
 }
 
 export interface Reward {
@@ -38,7 +41,7 @@ export interface Reward {
 }
 
 export function emptyProfile(): Profile {
-  return { xp: 0, levels: {}, inventory: noHelps(), nextBonus: 0, daily: emptyDaily() };
+  return { xp: 0, levels: {}, inventory: noHelps(), nextBonus: 0, daily: emptyDaily(), timeAttack: {} };
 }
 
 export function totalStars(profile: Profile): number {

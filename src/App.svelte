@@ -5,8 +5,9 @@
   import type { Snapshot } from "./lib/adapter/types.ts";
   import { getLayout } from "./lib/engine/layouts/index.ts";
   import { tilesBelow } from "./lib/engine/rules.ts";
+  import { timeLeft } from "./lib/engine/status.ts";
   import type { EngineErrorCode, Face, Help } from "./lib/engine/types.ts";
-  import { formatTime } from "./lib/format.ts";
+  import { formatRemaining, formatTime } from "./lib/format.ts";
   import { TRANSLATIONS } from "./lib/i18n.ts";
   import {
     CAMPAIGN,
@@ -37,7 +38,7 @@
   import Snow from "./lib/components/Snow.svelte";
   import Toolbar from "./lib/components/Toolbar.svelte";
 
-  type View = "map" | "free" | "zen" | "game" | "backup";
+  type View = "map" | "free" | "zen" | "timeAttack" | "game" | "backup";
   interface Question {
     title: string;
     text: string;
@@ -91,10 +92,19 @@
     if (level) return `${t.layouts[level.layoutId]} ${level.number}`;
     if (!mode || mode.type === "campaign") return "";
     if (mode.type === "daily") return `${t.daily} · ${t.layouts[rules!.layoutId]}`;
+    if (mode.type === "timeAttack") return `${t.timeShort} · ${t.layouts[mode.layoutId]}`;
     const layout = t.layouts[mode.layoutId];
     return mode.type === "zen" ? `${t.zen} · ${layout}` : `${layout} · ${t.levels[mode.level]}`;
   });
   const zen = $derived(mode?.type === "zen");
+  /** angezeigte Zeit: gespielt oder, mit Countdown, verbleibend */
+  const clock = $derived.by(() => {
+    if (!game) return { text: "", low: false };
+    const played = over ? game.elapsed : now;
+    const remaining = timeLeft(game, played);
+    if (remaining === null) return { text: formatTime(played), low: false };
+    return { text: formatRemaining(remaining), low: !over && remaining <= 10_000 };
+  });
   /** Der gewertete Versuch von heute läuft noch. */
   const dailyRunning = $derived(
     running && snapshot.ranked && mode?.type === "daily" && mode.date === today,
@@ -240,6 +250,10 @@
     else choose(chosen);
   }
 
+  function chooseTimeAttack() {
+    choose({ type: "timeAttack", layoutId: layout });
+  }
+
   function chooseBoard(type: "free" | "zen", chosen: LevelId) {
     settings.level = chosen;
     choose({ type, level: chosen, layoutId: layout });
@@ -293,7 +307,7 @@
   const ticker = setInterval(() => {
     now = adapter.elapsed();
     today = localDate(new Date());
-  }, 500);
+  }, 250);
   onDestroy(() => {
     clearInterval(ticker);
     clearTimeout(revealTimer);
@@ -333,7 +347,7 @@
       <p>
         {title} ·
         {#if !zen}
-          <span data-testid="timer">{formatTime(over ? game.elapsed : now)}</span> ·
+          <span data-testid="timer" class:low={clock.low}>{clock.text}</span> ·
         {/if}
         <span aria-live="polite" data-testid="tiles-left">{t.tilesLeft(left)}</span>
       </p>
@@ -424,6 +438,7 @@
       onlevel={(chosen) => chooseLevel(chosen.id)}
       onfree={() => open("free")}
       onzen={() => open("zen")}
+      ontimeattack={() => open("timeAttack")}
       {daily}
       ondaily={chooseDaily}
       onresume={running ? () => open("game") : null}
@@ -444,16 +459,17 @@
       onimport={(profile) => adapter.importProgress(profile)}
       onmap={toMap}
     />
-  {:else if view === "free" || view === "zen"}
+  {:else if view === "free" || view === "zen" || view === "timeAttack"}
     {@const type = view}
     <LevelPicker
       {t}
       profile={snapshot.profile}
-      zen={type === "zen"}
+      kind={type}
       layoutId={layout}
       last={settings.level}
       onlayout={(id) => (settings.layout = id)}
-      onpick={(chosen) => chooseBoard(type, chosen)}
+      onpick={(chosen) => type !== "timeAttack" && chooseBoard(type, chosen)}
+      onstart={chooseTimeAttack}
       oncancel={toMap}
     />
   {:else if game && mode && rules}
@@ -474,6 +490,12 @@
         {zen}
         daily={mode.type === "daily"
           ? { ranked: snapshot.ranked, streak: snapshot.profile.daily.streak }
+          : null}
+        timed={mode.type === "timeAttack"
+          ? {
+              left: timeLeft(game, game.elapsed)!,
+              best: snapshot.profile.timeAttack[mode.layoutId],
+            }
           : null}
         onnext={nextOpen ? () => begin({ type: "campaign", id: following!.id }) : null}
         onretry={() => adapter.retry()}
@@ -562,6 +584,12 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
+  }
+
+  .low {
+    color: var(--text);
+    font-weight: 800;
+    font-size: 1rem;
   }
 
   .message {

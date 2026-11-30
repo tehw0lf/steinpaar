@@ -43,6 +43,14 @@ after that the day's board is practice. Solving it on consecutive days builds a
 streak. It earns no XP and no bonuses. The date comes from the device clock; no
 server is involved. The installed app has a shortcut to it.
 
+## Time attack
+
+From chapter 3 on: pick an open board and clear it against a countdown that starts
+at 1:30. Every pair adds 4 s, every slip costs 3 s, and undo takes the credit of
+its pair back. Helps come from the medium budget. The clock stops while the board
+is hidden. The best remaining time is kept per board; a retry of the same deal
+does not count. No XP and no bonuses.
+
 ## Helps and stars
 
 - **Hint** marks a free pair, **Undo** takes the last pair back, **Peek** shows
@@ -95,7 +103,6 @@ at the bottom of the map.
 German and English, light and dark theme. Progress and the running game are
 stored on the device only.
 
-Planned: time attack.
 
 ## Development
 

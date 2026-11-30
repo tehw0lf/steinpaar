@@ -2,7 +2,7 @@
   import type { Texts } from "../i18n.ts";
   import type { Kind, Look } from "../progression/cosmetics.ts";
   import type { DailyStatus } from "../progression/daily.ts";
-  import { DAILY_CHAPTER } from "../progression/modes.ts";
+  import { DAILY_CHAPTER, TIME_ATTACK_CHAPTER } from "../progression/modes.ts";
   import {
     CAMPAIGN,
     CHAPTERS,
@@ -26,6 +26,7 @@
     onlevel,
     onfree,
     onzen,
+    ontimeattack,
     daily,
     ondaily,
     onresume,
@@ -40,6 +41,7 @@
     onlevel: (level: CampaignLevel) => void;
     onfree: () => void;
     onzen: () => void;
+    ontimeattack: () => void;
     daily: { status: DailyStatus; streak: number; best: number };
     ondaily: () => void;
     onresume: (() => void) | null;
@@ -89,6 +91,16 @@
       {#if onresume}<button class="primary" onclick={onresume}>{t.resume}</button>{/if}
       <button class="secondary" onclick={onfree}>{t.freePlay}</button>
       <button class="secondary" onclick={onzen}>{t.zen}</button>
+      <button
+        class="secondary timed"
+        disabled={!isChapterOpen(profile, TIME_ATTACK_CHAPTER)}
+        onclick={ontimeattack}
+      >
+        {t.timeAttack}
+        {#if !isChapterOpen(profile, TIME_ATTACK_CHAPTER)}
+          <small>{t.layoutLocked(TIME_ATTACK_CHAPTER)}</small>
+        {/if}
+      </button>
       <button class="secondary" onclick={onbackup}>{t.backup}</button>
     </div>
     <button
@@ -214,6 +226,16 @@
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .timed:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .timed small {
+    display: block;
+    font-size: 0.7rem;
   }
 
   .daily {

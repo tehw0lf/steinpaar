@@ -28,6 +28,7 @@ const profile: Profile = {
   levels: { "1-1": { stars: 3, clears: 2, bestScore: 9000 } },
   inventory: { ...noHelps(), hint: 1, peek: 3 },
   daily: { lastDate: "2027-03-04", streak: 2, bestStreak: 5, attempted: "2027-03-05" },
+  timeAttack: { pagode: 42_000 },
 };
 
 function memoryStorage(): Storage & { data: Map<string, string> } {
@@ -62,7 +63,7 @@ test("Import: fremde, zu große, neuere und veränderte Dateien werden abgelehnt
   assert.equal(failure(JSON.stringify({ schema: 1, profile })), "notSave");
   assert.equal(altered({ kind: "anderes" }), "notSave");
   assert.equal(failure(" ".repeat(MAX_FILE_BYTES + 1)), "tooLarge");
-  assert.equal(altered({ schema: 4 }), "newer");
+  assert.equal(altered({ schema: 5 }), "newer");
   assert.equal(altered({ profile: { ...profile, xp: 999_999 } }), "damaged");
   assert.equal(altered({ exportedAt: NOW + 1 }), "damaged");
   assert.equal(altered({ checksum: "00000000" }), "damaged");
@@ -154,7 +155,7 @@ test("ein unbrauchbares Sicherungsdatum kostet keinen Fortschritt", () => {
   const storage = memoryStorage();
   storage.setItem(
     SAVE_KEY,
-    JSON.stringify({ schema: 3, profile, game: null, backup: { at: "gestern" } }),
+    JSON.stringify({ schema: 4, profile, game: null, backup: { at: "gestern" } }),
   );
   const snapshot = latest(new LocalAdapter(storage))();
   assert.equal(snapshot.notice, null);
