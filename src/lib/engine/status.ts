@@ -5,6 +5,7 @@ import { matches } from "./tiles.ts";
 import type { GameState, GameStatus, Layout } from "./types.ts";
 
 type Board = Pick<GameState, "removed" | "faces">;
+type Timed = Pick<GameState, "clock" | "history" | "mismatches" | "blockedTaps">;
 type Rescue = Pick<GameState, "removed" | "budget" | "reserve" | "history" | "endlessUndo">;
 
 export function freePairs(layout: Layout, { removed, faces }: Board): [number, number][] {
@@ -27,6 +28,16 @@ export function canShuffle(
   { budget, removed }: Pick<GameState, "removed" | "budget">,
 ): boolean {
   return budget.shuffle > 0 && isClearable(layout, removed);
+}
+
+/** Restzeit zum Zeitpunkt `at`; `null` ohne Zeitlimit. */
+export function timeLeft(
+  { clock, history, mismatches, blockedTaps }: Timed,
+  at: number,
+): number | null {
+  if (!clock) return null;
+  const { startMs, perPairMs, slipMs } = clock;
+  return startMs + perPairMs * history.length - slipMs * (mismatches + blockedTaps) - at;
 }
 
 export function evaluate(layout: Layout, state: Board & Rescue): GameStatus {

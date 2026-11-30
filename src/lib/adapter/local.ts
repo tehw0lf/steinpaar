@@ -4,12 +4,14 @@
  */
 import { createGame, reduce } from "../engine/engine.ts";
 import { GENERATOR_VERSION } from "../engine/generator.ts";
+import { timeLeft } from "../engine/status.ts";
 import { EngineError, type Action, type Command, type EngineErrorCode, type GameState } from "../engine/types.ts";
 import { campaignLevel, rulesFor, type GameMode } from "../progression/catalog.ts";
 import { newlyUnlocked } from "../progression/cosmetics.ts";
 import { dailyDeal, isCountable, solveDaily } from "../progression/daily.ts";
 import { isModeOpen } from "../progression/modes.ts";
 import { applyWin, type Profile } from "../progression/profile.ts";
+import { bestTime, TIME_ATTACK_CLOCK } from "../progression/timeAttack.ts";
 import { score, stars } from "../progression/scoring.ts";
 import type { Backup, SaveData, SavedGame } from "../storage/schema.ts";
 import { browserStorage, load, write, type Notice, type Storage } from "../storage/store.ts";
@@ -32,6 +34,17 @@ function replay(game: SavedGame): GameState | null {
   }
 }
 
+/** Wecker für das Ende des Countdowns; in Tests ersetzbar */
+export interface Timers {
+  set: (callback: () => void, ms: number) => unknown;
+  clear: (handle: unknown) => void;
+}
+
+const browserTimers: Timers = {
+  set: (callback, ms) => setTimeout(callback, ms),
+  clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
+
 export class LocalAdapter implements GameAdapter {
   onError?: (code: EngineErrorCode) => void;
 
@@ -47,12 +60,16 @@ export class LocalAdapter implements GameAdapter {
   /** Uhrzeit, seit der die Spielzeit läuft; `null`, solange sie steht */
   private since: number | null = null;
   private paused = false;
+  private timers: Timers;
+  private alarm: unknown;
 
   constructor(
     storage: Storage | null = browserStorage(),
     clock: () => number = () => performance.now(),
     date: () => number = () => Date.now(),
+    timers: Timers = browserTimers,
   ) {
+    this.timers = timers;
     this.storage = storage;
     this.clock = clock;
     this.date = date;
@@ -93,6 +110,7 @@ export class LocalAdapter implements GameAdapter {
     };
     this.state = null;
     this.since = null;
+    this.disarm();
     this.notice = null;
     this.publish();
     return true;
@@ -110,6 +128,7 @@ export class LocalAdapter implements GameAdapter {
       difficulty,
       budget: { ...budget },
       retry: false,
+      clock: mode.type === "timeAttack" ? { ...TIME_ATTACK_CLOCK } : undefined,
     });
   }
 
@@ -121,7 +140,11 @@ export class LocalAdapter implements GameAdapter {
   dispatch(command: Command): void {
     const game = this.data.game;
     if (!this.state || !game) return;
-    const action: Action = { ...command, at: Math.round(this.elapsed()) };
+    const at = Math.round(this.elapsed());
+    // Kommt ein Zug nach Ablauf der Zeit an, zählt das Ende.
+    const left = timeLeft(this.state, at);
+    const expired = left !== null && left <= 0 && this.state.status !== "lost";
+    const action: Action = expired ? { type: "timeUp", at } : { ...command, at };
     const next = this.attempt(() => reduce(this.state!, action));
     if (!next) return;
     this.state = next;
@@ -156,6 +179,7 @@ export class LocalAdapter implements GameAdapter {
 
   pause(): void {
     this.paused = true;
+    this.disarm();
     const game = this.data.game;
     if (this.since === null || !game) return;
     game.elapsed = Math.round(this.elapsed());
@@ -182,7 +206,7 @@ export class LocalAdapter implements GameAdapter {
     this.run();
   }
 
-  /** Verbucht den Sieg eines Kampagnenlevels oder Tagesbretts genau einmal. */
+  /** Verbucht einen Sieg (Kampagne, Tagesbrett, Zeitangriff) genau einmal. */
   private record(): boolean {
     const game = this.data.game;
     if (!game || this.state?.status !== "won") return false;
@@ -191,6 +215,15 @@ export class LocalAdapter implements GameAdapter {
       const solved = game.ranked ? solveDaily(daily, game.mode.date) : daily;
       this.data.profile = { ...this.data.profile, daily: solved };
       return solved !== daily;
+    }
+    if (game.mode.type === "timeAttack") {
+      // Wer die Verteilung schon kennt, setzt damit keine Bestzeit.
+      if (game.retry) return false;
+      const { timeAttack } = this.data.profile;
+      const left = timeLeft(this.state, this.state.elapsed)!;
+      const bests = bestTime(timeAttack, game.mode.layoutId, left);
+      this.data.profile = { ...this.data.profile, timeAttack: bests };
+      return bests !== timeAttack;
     }
     if (game.reward || game.mode.type !== "campaign") return false;
     const level = campaignLevel(game.mode.id)!;
@@ -207,14 +240,42 @@ export class LocalAdapter implements GameAdapter {
 
   /** Lässt die Uhr laufen, sofern es etwas zu messen gibt. */
   private run(): void {
-    if (this.paused || this.since !== null || !this.state || isOver(this.state)) return;
-    this.since = this.clock();
+    if (!this.paused && this.since === null && this.state && !isOver(this.state)) {
+      this.since = this.clock();
+    }
+    this.arm();
+  }
+
+  /** Stellt den Wecker auf das Ende des Countdowns, solange die Uhr läuft. */
+  private arm(): void {
+    this.disarm();
+    if (this.since === null || !this.state || isOver(this.state)) return;
+    const left = timeLeft(this.state, this.elapsed());
+    if (left === null) return;
+    this.alarm = this.timers.set(() => this.ring(), Math.max(0, Math.ceil(left)));
+  }
+
+  private disarm(): void {
+    if (this.alarm !== undefined) this.timers.clear(this.alarm);
+    this.alarm = undefined;
+  }
+
+  /** Wecker können zu früh klingeln; dann wird neu gestellt. */
+  private ring(): void {
+    this.alarm = undefined;
+    if (this.since === null || !this.state || isOver(this.state)) return;
+    const left = timeLeft(this.state, Math.round(this.elapsed()));
+    if (left !== null && left <= 0) this.dispatch({ type: "timeUp" });
+    else this.arm();
   }
 
   private start(
-    options: Pick<SavedGame, "mode" | "seed" | "layoutId" | "difficulty" | "budget" | "retry">,
+    options: Pick<
+      SavedGame,
+      "mode" | "seed" | "layoutId" | "difficulty" | "budget" | "retry" | "clock"
+    >,
   ): void {
-    const { mode, seed, layoutId, difficulty, budget, retry } = options;
+    const { mode, seed, layoutId, difficulty, budget, retry, clock } = options;
     const reserve = { ...this.data.profile.inventory };
     // Verdiente Boni gibt es nur in der Kampagne.
     if (mode.type !== "campaign") reserve.hint = reserve.undo = reserve.peek = 0;
@@ -227,6 +288,7 @@ export class LocalAdapter implements GameAdapter {
       budget,
       reserve,
       retry,
+      ...(clock && { clock }),
       elapsed: 0,
       actions: [],
       reward: null,

@@ -61,6 +61,15 @@ export interface Match {
   at: number;
 }
 
+/** Countdown des Zeitangriffs */
+export interface Clock {
+  startMs: number;
+  /** Gutschrift je abgeräumtem Paar; Zurück nimmt sie mit dem Paar zurück */
+  perPairMs: number;
+  /** Abzug je Fehlgriff */
+  slipMs: number;
+}
+
 export interface GameState {
   layoutId: string;
   seed: number;
@@ -80,6 +89,8 @@ export interface GameState {
   mismatches: number;
   /** blockierten Stein angetippt */
   blockedTaps: number;
+  /** Zeitlimit; `null` ohne */
+  clock: Clock | null;
   /** Zurück kostet kein Budget (Zen) */
   endlessUndo: boolean;
   /** verbleibende und verbrauchte Hilfen */
@@ -103,7 +114,9 @@ export type Command =
   | { type: "peek"; tile: number }
   | { type: "shuffle" }
   | { type: "bonus"; help: Help }
-  | { type: "giveUp" };
+  | { type: "giveUp" }
+  /** Die Restzeit ist aufgebraucht; die Engine prüft das selbst nach. */
+  | { type: "timeUp" };
 
 /** Die Engine hat keine Uhr: Jede Aktion bringt die gespielte Zeit mit. */
 export type Action = Command & { at: number };
@@ -121,6 +134,8 @@ export const ENGINE_ERROR_CODES = [
   "nothingBelow",
   "cannotShuffle",
   "noBonus",
+  "timeOver",
+  "timeLeft",
 ] as const;
 
 export type EngineErrorCode = (typeof ENGINE_ERROR_CODES)[number];

@@ -9,6 +9,7 @@ import { noHelps, type Action, type Command, type Face } from "../src/lib/engine
 import { rulesFor, type GameMode } from "../src/lib/progression/catalog.ts";
 import { dailyDeal } from "../src/lib/progression/daily.ts";
 import { emptyProfile, type Profile } from "../src/lib/progression/profile.ts";
+import { TIME_ATTACK_CLOCK } from "../src/lib/progression/timeAttack.ts";
 import { SCHEMA, type SaveData, type SavedGame } from "../src/lib/storage/schema.ts";
 
 export const tile = (page: Page, index: number | string) => page.locator(`[data-tile="${index}"]`);
@@ -49,6 +50,7 @@ export function savedGame(mode: GameMode, seed: number, extra: Partial<SavedGame
     budget: { ...budget },
     reserve: noHelps(),
     retry: false,
+    ...(mode.type === "timeAttack" && { clock: { ...TIME_ATTACK_CLOCK } }),
     elapsed: 0,
     actions: [],
     reward: null,

@@ -9,9 +9,13 @@ import { generateDeal } from "../src/lib/engine/generator.ts";
 import { getLayout, LAYOUTS } from "../src/lib/engine/layouts/index.ts";
 import { freeTiles } from "../src/lib/engine/rules.ts";
 import { matchKey } from "../src/lib/engine/tiles.ts";
-import type { Face, Layout } from "../src/lib/engine/types.ts";
+import type { Clock, Face, Layout } from "../src/lib/engine/types.ts";
 import { CAMPAIGN } from "../src/lib/progression/catalog.ts";
 import { LEVEL_IDS, LEVELS } from "../src/lib/progression/levels.ts";
+import {
+  TIME_ATTACK_CLOCK,
+  TIME_ATTACK_LEVEL,
+} from "../src/lib/progression/timeAttack.ts";
 
 function bestPair(layout: Layout, faces: Face[], removed: boolean[]): [number, number] | null {
   const groups = new Map<string, number[]>();
@@ -43,16 +47,31 @@ function bestPair(layout: Layout, faces: Face[], removed: boolean[]): [number, n
   return best;
 }
 
-export function winRate(layoutId: string, difficulty: number, games: number): number {
+/** angenommene Zeit eines Menschen je Paar im Zeitangriff */
+export const PACE_MS = 5000;
+
+/** Gewinnquote; mit `clock` muss auch die Zeit bei `PACE_MS` je Paar reichen. */
+export function winRate(
+  layoutId: string,
+  difficulty: number,
+  games: number,
+  clock?: Clock,
+  paceMs = PACE_MS,
+): number {
   const layout = getLayout(layoutId);
   let won = 0;
   for (let seed = 1; seed <= games; seed++) {
     const { faces } = generateDeal(layout, seed, difficulty);
     const removed = faces.map(() => false);
     let left = faces.length;
+    let pairs = 0;
     for (let pair = bestPair(layout, faces, removed); pair; ) {
+      // Die Gutschrift kommt erst mit dem Paar, also muss die Zeit bis dahin reichen.
+      const spent = paceMs * (pairs + 1);
+      if (clock && clock.startMs + clock.perPairMs * pairs <= spent) break;
       removed[pair[0]] = removed[pair[1]] = true;
       left -= 2;
+      pairs++;
       pair = bestPair(layout, faces, removed);
     }
     if (left === 0) won++;
@@ -69,5 +88,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   // freies Spiel und Zen: jedes Brett in jeder Stufe
   for (const { id } of LAYOUTS) {
     for (const level of LEVEL_IDS) report(level, id, LEVELS[level].difficulty);
+  }
+  const { difficulty } = LEVELS[TIME_ATTACK_LEVEL];
+  for (const { id } of LAYOUTS) {
+    const rate = winRate(id, difficulty, 500, TIME_ATTACK_CLOCK);
+    console.log("time".padEnd(8), id.padEnd(10), `${PACE_MS} ms`, `${Math.round(rate * 100)} %`);
   }
 }

@@ -35,6 +35,9 @@ The UI changes a game only through the `GameAdapter` interface. It reads
   are replayed from their start values and actions, and are discarded on a
   version mismatch. `tests/generator.test.ts` pins deals for fixed seeds.
 - The engine has no clock: every action carries `at`, the milliseconds played.
+  A time attack game carries its `clock` values; remaining time follows from them,
+  the history, the slips and `at`. The engine ends a game when an action leaves no
+  time and checks `timeUp` itself; `local.ts` only sets the alarm that sends it.
 - `status.ts` decides between playing, stuck, won and lost.
 - Modes: `GameMode` in `catalog.ts`, what is open in `progression/modes.ts`.
   Mode rules such as the endless undo of Zen are derived from the mode when a
@@ -48,7 +51,7 @@ The UI changes a game only through the `GameAdapter` interface. It reads
   silently: an unreadable document is backed up, a newer schema is not written.
   Validate everything read from storage in `schema.ts`.
   Schema history: 1 until 0.1.8; 2 until 0.1.10 adds the board of free play and
-  Zen; 3 adds the Daily record.
+  Zen; 3 until 0.1.11 adds the Daily record; 4 adds the time attack bests.
   `upgrade` brings older saves and backup files up to date.
 - `transfer.ts` – the backup file. Treat an imported file as untrusted: size
   limit, kind, checksum and `readProfile`. Only mark progress as saved once the
@@ -79,7 +82,8 @@ overlaps, support, even tile count and solvability; pin a deal for it in
 After changing a layout or the catalog run `node --experimental-strip-types
 tools/calibrate.ts`: a simple strategy without helps must win at least 25 % of
 the deals of every level, and of every board on every difficulty of free play
-(`tests/calibration.test.ts`). A board no chapter uses is open from the start.
+(`tests/calibration.test.ts`). Time attack is checked the same way at an assumed
+5 s per pair. A board no chapter uses is open from the start.
 
 ## Sound
 

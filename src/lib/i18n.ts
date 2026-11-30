@@ -19,6 +19,15 @@ export interface Texts {
   dailyFailed: string;
   dailyPractice: string;
   discardDaily: string;
+  timeAttack: string;
+  timeShort: string;
+  timeAttackIntro: (start: string, perPair: number, slip: number) => string;
+  start: string;
+  bestTime: (time: string) => string;
+  newBest: string;
+  retryNoBest: string;
+  timeRemaining: (time: string) => string;
+  timeIsUp: string;
   zen: string;
   zenIntro: string;
   zenInfo: (helps: number) => string;
@@ -128,6 +137,16 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     dailyFailed: "Der gewertete Versuch für heute ist verbraucht.",
     dailyPractice: "Übung: zählt nicht für die Serie.",
     discardDaily: "Der gewertete Daily-Versuch zählt dann als nicht gelöst.",
+    timeAttack: "Zeitangriff",
+    timeShort: "Zeit",
+    timeAttackIntro: (start, pair, slip) =>
+      `Start mit ${start}. Jedes Paar bringt ${pair} s, ein Fehlgriff kostet ${slip} s.`,
+    start: "Los",
+    bestTime: (time) => `Beste ${time}`,
+    newBest: "Neue Bestzeit!",
+    retryNoBest: "Wiederholung: zählt nicht als Bestzeit.",
+    timeRemaining: (time) => `Restzeit ${time}`,
+    timeIsUp: "Die Zeit ist abgelaufen.",
     zen: "Zen",
     zenIntro: "Ohne Uhr, Sterne und XP. Zurück ist unbegrenzt.",
     zenInfo: (helps) => `${helps} Hilfen · Zurück unbegrenzt`,
@@ -264,6 +283,8 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
       nothingBelow: "Unter diesem Stein liegt nichts.",
       cannotShuffle: "Mischen hilft bei dieser Form nicht.",
       noBonus: "Dafür ist kein Bonus verfügbar.",
+      timeOver: "Die Zeit ist abgelaufen.",
+      timeLeft: "Es ist noch Zeit übrig.",
     },
   },
   en: {
@@ -283,6 +304,16 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     dailyFailed: "Today's counted attempt is used up.",
     dailyPractice: "Practice: does not count for the streak.",
     discardDaily: "The counted Daily attempt will then be unsolved.",
+    timeAttack: "Time attack",
+    timeShort: "Time",
+    timeAttackIntro: (start, pair, slip) =>
+      `Start with ${start}. Each pair adds ${pair} s, each slip costs ${slip} s.`,
+    start: "Go",
+    bestTime: (time) => `Best ${time}`,
+    newBest: "New best time!",
+    retryNoBest: "Retry: does not count as a best time.",
+    timeRemaining: (time) => `${time} left`,
+    timeIsUp: "Time is up.",
     zen: "Zen",
     zenIntro: "No clock, stars or XP. Undo is unlimited.",
     zenInfo: (helps) => `${helps} helps · unlimited undo`,
@@ -418,6 +449,8 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
       nothingBelow: "There is nothing under this tile.",
       cannotShuffle: "Shuffling cannot help with this shape.",
       noBonus: "No bonus is available for that.",
+      timeOver: "Time is up.",
+      timeLeft: "There is still time left.",
     },
   },
 };

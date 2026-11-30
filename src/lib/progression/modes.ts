@@ -6,6 +6,8 @@ import { isChapterOpen, isLevelOpen, type Profile } from "./profile.ts";
 
 /** Dieses Kapitel muss für das Tagesbrett offen sein. */
 export const DAILY_CHAPTER = 2;
+/** Dieses Kapitel muss für den Zeitangriff offen sein. */
+export const TIME_ATTACK_CHAPTER = 3;
 
 /** Kampagnenbretter erst mit ihrem Kapitel; das Startbrett des freien Spiels immer. */
 export function isLayoutOpen(profile: Profile, layoutId: string): boolean {
@@ -16,6 +18,7 @@ export function isLayoutOpen(profile: Profile, layoutId: string): boolean {
 
 export function isModeOpen(profile: Profile, mode: GameMode): boolean {
   if (mode.type === "daily") return isDate(mode.date) && isChapterOpen(profile, DAILY_CHAPTER);
+  if (mode.type === "timeAttack" && !isChapterOpen(profile, TIME_ATTACK_CHAPTER)) return false;
   if (mode.type !== "campaign") return isLayoutOpen(profile, mode.layoutId);
   const level = campaignLevel(mode.id);
   return level !== undefined && isLevelOpen(profile, level);
