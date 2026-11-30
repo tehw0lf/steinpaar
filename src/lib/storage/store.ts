@@ -14,6 +14,7 @@ import {
   isSavedGame,
   readProfile,
   SCHEMA,
+  upgrade,
   type SaveData,
   type SavedGame,
 } from "./schema.ts";
@@ -57,14 +58,14 @@ function migrateLegacy(value: unknown): SavedGame | null {
   const shared = { generator: GENERATOR_VERSION, reserve: noHelps(), reward: null };
   if (value.version === 2) {
     const { level, ...rest } = value;
-    const game = { ...rest, ...shared, mode: { type: "free", level } };
+    const game = { ...rest, ...shared, mode: { type: "free", level, layoutId: FREE_LAYOUT } };
     delete (game as Record<string, unknown>).version;
     return isSavedGame(game) ? game : null;
   }
   if ("version" in value || !Array.isArray(value.taps)) return null;
   const game: unknown = {
     ...shared,
-    mode: { type: "free", level: "medium" },
+    mode: { type: "free", level: "medium", layoutId: FREE_LAYOUT },
     layoutId: value.layoutId ?? FREE_LAYOUT,
     seed: value.seed,
     difficulty: value.difficulty,
@@ -110,8 +111,10 @@ export function load(storage: Storage | null): Loaded {
   if (isRecord(value) && typeof value.schema === "number" && value.schema > SCHEMA) {
     return { ...fresh, notice: "newer", writable: false };
   }
-  const profile = isRecord(value) && value.schema === SCHEMA ? readProfile(value.profile) : null;
-  if (!isRecord(value) || !profile) {
+  const current = upgrade(value);
+  const profile =
+    isRecord(current) && current.schema === SCHEMA ? readProfile(current.profile) : null;
+  if (!isRecord(current) || !profile) {
     try {
       storage.setItem(BACKUP_KEY, raw);
     } catch {
@@ -119,8 +122,8 @@ export function load(storage: Storage | null): Loaded {
     }
     return { ...fresh, notice: "corrupt" };
   }
-  const game = isSavedGame(value.game) ? value.game : null;
-  const backup = isBackup(value.backup) ? value.backup : null;
+  const game = isSavedGame(current.game) ? current.game : null;
+  const backup = isBackup(current.backup) ? current.backup : null;
   return { ...fresh, data: { schema: SCHEMA, profile, game, backup } };
 }
 

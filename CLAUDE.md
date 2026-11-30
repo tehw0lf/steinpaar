@@ -36,6 +36,9 @@ The UI changes a game only through the `GameAdapter` interface. It reads
   version mismatch. `tests/generator.test.ts` pins deals for fixed seeds.
 - The engine has no clock: every action carries `at`, the milliseconds played.
 - `status.ts` decides between playing, stuck, won and lost.
+- Modes: `GameMode` in `catalog.ts`, what is open in `progression/modes.ts`.
+  Mode rules such as the endless undo of Zen are derived from the mode when a
+  game is started or replayed. Only campaign games take bonuses and earn XP.
 - `src/lib/progression/` – pure: `catalog.ts` (campaign as data), `levels.ts`
   (free play), `profile.ts` (unlocks, XP, bonuses), `scoring.ts`. Saved games
   store difficulty and budget, so tuning does not break them. Par time and slip
@@ -44,6 +47,8 @@ The UI changes a game only through the `GameAdapter` interface. It reads
   leaves the inventory in the same write that uses it. Progress is never dropped
   silently: an unreadable document is backed up, a newer schema is not written.
   Validate everything read from storage in `schema.ts`.
+  Schema history: 1 until 0.1.8; 2 adds the board of free play and Zen.
+  `upgrade` brings older saves and backup files up to date.
 - `transfer.ts` – the backup file. Treat an imported file as untrusted: size
   limit, kind, checksum and `readProfile`. Only mark progress as saved once the
   file has actually left the app.

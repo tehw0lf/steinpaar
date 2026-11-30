@@ -1,4 +1,5 @@
 /** Die Kampagne als Daten: sechs Kapitel mit je zehn Leveln. */
+import { LAYOUTS } from "../engine/layouts/index.ts";
 import type { Budget } from "../engine/types.ts";
 import { LEVELS, type Level, type LevelId } from "./levels.ts";
 
@@ -66,14 +67,21 @@ export function campaignLevel(id: string): CampaignLevel | undefined {
   return CAMPAIGN.find((level) => level.id === id);
 }
 
-/** Freies Spiel (eine der drei Stufen) oder ein Level der Kampagne. */
-export type GameMode = { type: "free"; level: LevelId } | { type: "campaign"; id: string };
+/**
+ * Ein Level der Kampagne oder eine der drei Stufen auf einem wählbaren Brett:
+ * als freies Spiel oder als Zen (ohne Uhr und Wertung, Zurück unbegrenzt).
+ */
+export type GameMode =
+  | { type: "free" | "zen"; level: LevelId; layoutId: string }
+  | { type: "campaign"; id: string };
 
+/** Brett des freien Spiels, solange kein anderes gewählt ist */
 export const FREE_LAYOUT = "pagode";
 
 /** Regeln und Brett zu einem Modus; `undefined`, wenn es ihn nicht gibt. */
 export function rulesFor(mode: GameMode): (Level & { layoutId: string }) | undefined {
   if (mode.type === "campaign") return campaignLevel(mode.id);
   const level = LEVELS[mode.level];
-  return level && { ...level, layoutId: FREE_LAYOUT };
+  if (!level || !LAYOUTS.some((layout) => layout.id === mode.layoutId)) return undefined;
+  return { ...level, layoutId: mode.layoutId };
 }

@@ -59,6 +59,7 @@ const board = (layout: Layout, faces: Face[], budget: Partial<Budget>, history =
   faces,
   budget: { ...NONE, ...budget },
   reserve: NONE,
+  endlessUndo: false,
   history: Array.from({ length: history }, () => ({ tiles: [0, 0] as [number, number], at: 0 })),
 });
 

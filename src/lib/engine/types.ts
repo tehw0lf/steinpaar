@@ -80,6 +80,8 @@ export interface GameState {
   mismatches: number;
   /** blockierten Stein angetippt */
   blockedTaps: number;
+  /** Zurück kostet kein Budget (Zen) */
+  endlessUndo: boolean;
   /** verbleibende und verbrauchte Hilfen */
   budget: Budget;
   used: Budget;

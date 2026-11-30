@@ -23,6 +23,7 @@
     t,
     onlevel,
     onfree,
+    onzen,
     onresume,
     onbackup,
     due,
@@ -34,6 +35,7 @@
     t: Texts;
     onlevel: (level: CampaignLevel) => void;
     onfree: () => void;
+    onzen: () => void;
     onresume: (() => void) | null;
     onbackup: () => void;
     /** ungesicherter Fortschritt, an den erinnert werden soll */
@@ -80,6 +82,7 @@
     <div class="actions">
       {#if onresume}<button class="primary" onclick={onresume}>{t.resume}</button>{/if}
       <button class="secondary" onclick={onfree}>{t.freePlay}</button>
+      <button class="secondary" onclick={onzen}>{t.zen}</button>
       <button class="secondary" onclick={onbackup}>{t.backup}</button>
     </div>
     <Appearance {profile} {look} {winter} {t} onpick={onlook} />

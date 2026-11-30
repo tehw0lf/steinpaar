@@ -2,12 +2,17 @@
  * Das gespeicherte Dokument. Alles, was von außen kommt (Speicher, später eine
  * importierte Datei), wird hier streng geprüft.
  */
+import { LAYOUTS } from "../engine/layouts/index.ts";
 import { HELPS, type Action, type Budget } from "../engine/types.ts";
-import { CAMPAIGN, type GameMode } from "../progression/catalog.ts";
+import { CAMPAIGN, FREE_LAYOUT, type GameMode } from "../progression/catalog.ts";
 import { LEVEL_IDS } from "../progression/levels.ts";
 import { BONUS_HELPS, MAX_BONUS, emptyProfile, type Profile, type Reward } from "../progression/profile.ts";
 
-export const SCHEMA = 1;
+/**
+ * 1: bis 0.1.8
+ * 2: freies Spiel mit wählbarem Brett, Zen
+ */
+export const SCHEMA = 2;
 
 export interface SavedGame {
   generator: number;
@@ -48,6 +53,20 @@ export const emptySave = (): SaveData => ({
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/**
+ * Hebt ein Dokument mit Schema 1 auf den aktuellen Stand; anderes bleibt, wie es
+ * ist. Damals lief das freie Spiel immer auf demselben Brett. Das Profil hat sich
+ * nicht geändert, deshalb gilt das auch für Sicherungsdateien.
+ */
+export function upgrade(value: unknown): unknown {
+  if (!isRecord(value) || value.schema !== 1) return value;
+  let { game } = value;
+  if (isRecord(game) && isRecord(game.mode) && game.mode.type === "free") {
+    game = { ...game, mode: { ...game.mode, layoutId: FREE_LAYOUT } };
+  }
+  return { ...value, schema: SCHEMA, game };
+}
+
 export const isCount = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
 
@@ -78,7 +97,12 @@ export function readProfile(value: unknown): Profile | null {
 
 function isMode(value: unknown): value is GameMode {
   if (!isRecord(value)) return false;
-  if (value.type === "free") return LEVEL_IDS.some((id) => id === value.level);
+  if (value.type === "free" || value.type === "zen") {
+    return (
+      LEVEL_IDS.some((id) => id === value.level) &&
+      LAYOUTS.some((layout) => layout.id === value.layoutId)
+    );
+  }
   return value.type === "campaign" && CAMPAIGN.some((level) => level.id === value.id);
 }
 

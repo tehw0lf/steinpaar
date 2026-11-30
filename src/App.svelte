@@ -17,6 +17,7 @@
   } from "./lib/progression/catalog.ts";
   import { DEFAULT_LOOK, wearable } from "./lib/progression/cosmetics.ts";
   import type { LevelId } from "./lib/progression/levels.ts";
+  import { isLayoutOpen } from "./lib/progression/modes.ts";
   import { isChapterOpen, isLevelOpen, totalStars } from "./lib/progression/profile.ts";
   import { isFestive } from "./lib/season.ts";
   import { loadSettings, saveSettings } from "./lib/settings.ts";
@@ -35,7 +36,7 @@
   import Snow from "./lib/components/Snow.svelte";
   import Toolbar from "./lib/components/Toolbar.svelte";
 
-  type View = "map" | "free" | "game" | "backup";
+  type View = "map" | "free" | "zen" | "game" | "backup";
   interface Question {
     title: string;
     text: string;
@@ -86,8 +87,15 @@
   );
   const title = $derived.by(() => {
     if (level) return `${t.layouts[level.layoutId]} ${level.number}`;
-    return mode?.type === "free" ? t.levels[mode.level] : "";
+    if (!mode || mode.type === "campaign") return "";
+    const layout = t.layouts[mode.layoutId];
+    return mode.type === "zen" ? `${t.zen} · ${layout}` : `${layout} · ${t.levels[mode.level]}`;
   });
+  const zen = $derived(mode?.type === "zen");
+  /** gewähltes Brett, solange es (etwa nach einem Import) noch offen ist */
+  const layout = $derived(
+    isLayoutOpen(snapshot.profile, settings.layout) ? settings.layout : FREE_LAYOUT,
+  );
   const following = $derived(level ? CAMPAIGN[CAMPAIGN.indexOf(level) + 1] : undefined);
   const nextOpen = $derived(
     game?.status === "won" && following && isLevelOpen(snapshot.profile, following),
@@ -209,9 +217,9 @@
     else choose({ type: "campaign", id });
   }
 
-  function chooseFree(chosen: LevelId) {
+  function chooseBoard(type: "free" | "zen", chosen: LevelId) {
     settings.level = chosen;
-    choose({ type: "free", level: chosen });
+    choose({ type, level: chosen, layoutId: layout });
   }
 
   /** Fragt beim ersten Bonus einer Partie nach, weil er Sterne kostet. */
@@ -298,7 +306,9 @@
     {#if view === "game" && game}
       <p>
         {title} ·
-        <span data-testid="timer">{formatTime(over ? game.elapsed : now)}</span> ·
+        {#if !zen}
+          <span data-testid="timer">{formatTime(over ? game.elapsed : now)}</span> ·
+        {/if}
         <span aria-live="polite" data-testid="tiles-left">{t.tilesLeft(left)}</span>
       </p>
     {/if}
@@ -387,6 +397,7 @@
       {t}
       onlevel={(chosen) => chooseLevel(chosen.id)}
       onfree={() => open("free")}
+      onzen={() => open("zen")}
       onresume={running ? () => open("game") : null}
       onbackup={() => open("backup")}
       due={backupDue}
@@ -405,12 +416,16 @@
       onimport={(profile) => adapter.importProgress(profile)}
       onmap={toMap}
     />
-  {:else if view === "free"}
+  {:else if view === "free" || view === "zen"}
+    {@const type = view}
     <LevelPicker
       {t}
-      layoutId={FREE_LAYOUT}
+      profile={snapshot.profile}
+      zen={type === "zen"}
+      layoutId={layout}
       last={settings.level}
-      onpick={chooseFree}
+      onlayout={(id) => (settings.layout = id)}
+      onpick={(chosen) => chooseBoard(type, chosen)}
       oncancel={toMap}
     />
   {:else if game && mode && rules}
@@ -428,6 +443,7 @@
         reward={snapshot.reward}
         {t}
         note={lockNote}
+        {zen}
         onnext={nextOpen ? () => begin({ type: "campaign", id: following!.id }) : null}
         onretry={() => adapter.retry()}
         onnew={() => begin(mode)}

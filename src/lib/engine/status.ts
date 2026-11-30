@@ -5,7 +5,7 @@ import { matches } from "./tiles.ts";
 import type { GameState, GameStatus, Layout } from "./types.ts";
 
 type Board = Pick<GameState, "removed" | "faces">;
-type Rescue = Pick<GameState, "removed" | "budget" | "reserve" | "history">;
+type Rescue = Pick<GameState, "removed" | "budget" | "reserve" | "history" | "endlessUndo">;
 
 export function freePairs(layout: Layout, { removed, faces }: Board): [number, number][] {
   const free = freeTiles(layout, removed);
@@ -17,9 +17,9 @@ export function freePairs(layout: Layout, { removed, faces }: Board): [number, n
   );
 }
 
-/** Rückgängig aus dem Budget oder, nach `bonus`, aus dem Vorrat. */
-export function canUndo({ budget, reserve, history }: Rescue): boolean {
-  return budget.undo + reserve.undo > 0 && history.length > 0;
+/** Rückgängig unbegrenzt, aus dem Budget oder, nach `bonus`, aus dem Vorrat. */
+export function canUndo({ budget, reserve, history, endlessUndo }: Rescue): boolean {
+  return (endlessUndo || budget.undo + reserve.undo > 0) && history.length > 0;
 }
 
 export function canShuffle(

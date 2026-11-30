@@ -61,7 +61,7 @@ test("Import: fremde, zu große, neuere und veränderte Dateien werden abgelehnt
   assert.equal(failure(JSON.stringify({ schema: 1, profile })), "notSave");
   assert.equal(altered({ kind: "anderes" }), "notSave");
   assert.equal(failure(" ".repeat(MAX_FILE_BYTES + 1)), "tooLarge");
-  assert.equal(altered({ schema: 2 }), "newer");
+  assert.equal(altered({ schema: 3 }), "newer");
   assert.equal(altered({ profile: { ...profile, xp: 999_999 } }), "damaged");
   assert.equal(altered({ exportedAt: NOW + 1 }), "damaged");
   assert.equal(altered({ checksum: "00000000" }), "damaged");

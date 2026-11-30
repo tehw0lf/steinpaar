@@ -31,7 +31,7 @@ test("der Link auf der Karte zeigt die Lizenzen auch offline", async ({ page, co
 });
 
 test("die Verknüpfung „Fortsetzen“ öffnet die laufende Partie", async ({ page }) => {
-  await load(page, saveData(savedGame({ type: "free", level: "medium" }, 1)));
+  await load(page, saveData(savedGame({ type: "free", level: "medium", layoutId: "pagode" }, 1)));
   await page.goto("/?continue");
   await expect(counter(page)).toHaveText("96 Steine");
   expect(new URL(page.url()).search).toBe("");

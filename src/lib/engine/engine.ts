@@ -24,10 +24,13 @@ export interface NewGame {
   retry?: boolean;
   /** Boni, die in diesem Spiel zur Verfügung stehen */
   reserve?: Budget;
+  /** Zurück ist unbegrenzt */
+  endlessUndo?: boolean;
 }
 
 export function createGame(options: NewGame): GameState {
   const { layoutId, seed, difficulty, budget, retry = false, reserve = noHelps() } = options;
+  const { endlessUndo = false } = options;
   const { faces } = generateDeal(getLayout(layoutId), seed, difficulty);
   return {
     layoutId,
@@ -41,6 +44,7 @@ export function createGame(options: NewGame): GameState {
     history: [],
     mismatches: 0,
     blockedTaps: 0,
+    endlessUndo,
     budget: { ...budget },
     used: noHelps(),
     // Mischen gibt es nie als Bonus
@@ -123,7 +127,10 @@ function hint(layout: Layout, state: GameState): GameState {
 function undo(layout: Layout, state: GameState): GameState {
   const last = state.history.at(-1);
   if (!last) throw new EngineError("nothingToUndo", "No match to take back");
-  const paid = spend(state, "undo");
+  // unbegrenzt: gezählt wird trotzdem, abgebucht nichts
+  const paid = state.endlessUndo
+    ? { ...state, used: { ...state.used, undo: state.used.undo + 1 } }
+    : spend(state, "undo");
   const removed = state.removed.slice();
   for (const tile of last.tiles) removed[tile] = false;
   const next: GameState = {
