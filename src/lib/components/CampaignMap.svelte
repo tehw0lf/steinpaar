@@ -110,6 +110,10 @@
       </ol>
     </section>
   {/each}
+
+  <footer>
+    <a href="/licenses.txt" target="_blank" rel="noopener">{t.licenses}</a>
+  </footer>
 </div>
 
 <style>
@@ -118,6 +122,20 @@
     min-height: 0;
     overflow-y: auto;
     padding: 0 12px 20px;
+  }
+
+  footer {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted);
+    font-size: 0.85rem;
   }
 
   section {

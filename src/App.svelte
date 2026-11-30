@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import { registerSW } from "virtual:pwa-register";
   import { LocalAdapter } from "./lib/adapter/local.ts";
   import type { Snapshot } from "./lib/adapter/types.ts";
   import { getLayout } from "./lib/engine/layouts/index.ts";
@@ -20,6 +21,7 @@
   import { loadSettings, saveSettings } from "./lib/settings.ts";
   import { SAVE_KEY } from "./lib/storage/store.ts";
   import { isBackupDue } from "./lib/storage/transfer.ts";
+  import { watchUpdates } from "./lib/update.ts";
   import BackupPanel from "./lib/components/BackupPanel.svelte";
   import Board from "./lib/components/Board.svelte";
   import CampaignMap from "./lib/components/CampaignMap.svelte";
@@ -59,6 +61,12 @@
   let season = $state(isFestive(new Date()));
   let celebrating = $state(false);
   let celebrationTimer: ReturnType<typeof setTimeout> | undefined;
+  let updateReady = $state(false);
+  const updates = watchUpdates(
+    registerSW,
+    () => (updateReady = true),
+    () => location.reload(),
+  );
 
   const t = $derived(TRANSLATIONS[settings.lang]);
   const festive = $derived(season && settings.festive);
@@ -124,6 +132,7 @@
   function onVisibility() {
     season = isFestive(new Date());
     syncClock();
+    if (!document.hidden) updates.check();
   }
 
   /** Die Uhr steht, solange das Brett nicht zu sehen ist. */
@@ -161,7 +170,15 @@
     const wanted = (history.state?.view ?? "map") as View;
     show(wanted === "game" && !snapshot.game ? "map" : wanted);
   }
-  restoreView();
+  /** Verknüpfung „Fortsetzen“ aus dem Manifest */
+  function start() {
+    const shortcut = new URLSearchParams(location.search).has("continue");
+    // sonst spränge auch ein späteres Neuladen wieder in die Partie
+    if (shortcut) history.replaceState(history.state, "", location.pathname);
+    restoreView();
+    if (shortcut && running) open("game");
+  }
+  start();
 
   function begin(chosen: GameMode) {
     open("game");
@@ -274,7 +291,17 @@
     {/if}
   </div>
   {#if view === "game"}
-    <button class="primary" onclick={toMap}>{t.map}</button>
+    <!-- während der Partie nur ein Punkt, damit nichts das Brett verschiebt -->
+    <button
+      class="primary"
+      class:update={updateReady}
+      title={updateReady ? t.updateReady : undefined}
+      aria-describedby={updateReady ? "update-hint" : undefined}
+      onclick={toMap}
+    >
+      {t.map}
+    </button>
+    {#if updateReady}<span id="update-hint" hidden>{t.updateReady}</span>{/if}
   {:else}
     {#if season}
       <button
@@ -321,6 +348,13 @@
 <main>
   {#if snapshot.notice}
     <p class="notice" role="alert">{t.notices[snapshot.notice]}</p>
+  {/if}
+
+  {#if updateReady && view !== "game"}
+    <p class="notice update-notice" role="status">
+      <span>{t.updateReady}</span>
+      <button class="primary" onclick={() => updates.apply()}>{t.reload}</button>
+    </p>
   {/if}
 
   {#if view === "map"}
@@ -474,6 +508,29 @@
     padding: 10px;
     border: 2px solid var(--accent);
     border-radius: 12px;
+  }
+
+  .update-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  button.update {
+    position: relative;
+  }
+
+  button.update::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    background: var(--text);
   }
 
   .stuck {
