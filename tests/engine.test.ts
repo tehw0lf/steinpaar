@@ -42,7 +42,7 @@ test("Layouts: gerade Anzahl, keine Überlappung, jeder obere Stein liegt auf", 
   }
   assert.deepEqual(
     LAYOUTS.map((l) => l.positions.length),
-    [72, 96, 108, 120, 132, 144],
+    [72, 96, 108, 120, 132, 144, 76, 72, 72],
   );
   for (const { id, positions } of LAYOUTS) {
     // schmal und niedrig genug für ein Handy im Hochformat

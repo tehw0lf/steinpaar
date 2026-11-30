@@ -34,6 +34,9 @@ test("jedes Layout liefert für einen festen Seed denselben Deal", () => {
     ["terrassen", "65c4a99c8da344a7"],
     ["hof", "33c44e3b22364f60"],
     ["festung", "96b4ec983ea6f06d"],
+    ["teich", "5fa7233553f870cc"],
+    ["kreuz", "c4b8cb6a59c10768"],
+    ["inseln", "eccf5646cc9d6fe0"],
   ];
   for (const [id, hash] of expected) {
     const deal = JSON.stringify(generateDeal(getLayout(id), 42, 0.5));
