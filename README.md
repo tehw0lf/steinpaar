@@ -96,7 +96,7 @@ your own progress.
 The installed app offers a shortcut to resume the running game. A new version is
 announced on the map and loaded only when you ask for it; during a game a dot on
 the map button is the only sign. The licences of the bundled libraries are linked
-at the bottom of the map.
+at the bottom of the map, next to the imprint and privacy policy pages.
 
 ## Status
 

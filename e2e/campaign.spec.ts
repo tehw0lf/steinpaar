@@ -126,3 +126,23 @@ test("offene Kapitel richten sich nach den Sternen", async ({ page }) => {
   await expect(page.locator(level("2-1"))).toBeInViewport();
   await expect(page.getByText("Gesperrt: noch 14 Sterne")).toBeAttached();
 });
+
+test("Impressum und Datenschutz stehen in jeder Sprache unter der Karte", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  for (const language of ["de", "en"]) {
+    await expect(page.locator("html")).toHaveAttribute("lang", language);
+    for (const [name, path] of [
+      ["Impressum", "impressum"],
+      ["Datenschutz", "datenschutz"],
+    ]) {
+      const link = page.locator("footer").getByRole("link", { name, exact: true });
+      await expect(link).toHaveAttribute("href", `https://legal.tehwolf.de/${path}`);
+      await expect(link).toHaveAttribute("target", "_blank");
+      await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+    if (language === "de") await page.getByRole("button", { name: "Switch to English" }).click();
+  }
+});

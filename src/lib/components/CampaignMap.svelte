@@ -157,6 +157,19 @@
 
   <footer>
     <a href="/licenses.txt" target="_blank" rel="noopener">{t.licenses}</a>
+    <!-- auch in der englischen Oberfläche deutsch beschriftet, darum ohne `i18n.ts` -->
+    <a
+      href="https://legal.tehwolf.de/impressum"
+      target="_blank"
+      rel="noopener noreferrer"
+      lang="de">Impressum</a
+    >
+    <a
+      href="https://legal.tehwolf.de/datenschutz"
+      target="_blank"
+      rel="noopener noreferrer"
+      lang="de">Datenschutz</a
+    >
   </footer>
 </div>
 
@@ -170,8 +183,9 @@
 
   footer {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 18px;
+    column-gap: 18px;
   }
 
   footer a {
