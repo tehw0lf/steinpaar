@@ -1,21 +1,27 @@
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { LICENSE_FILE, serviceWorkerLicenses } from "./tools/vite-licenses.ts";
 
 export default defineConfig({
   build: {
     sourcemap: true,
+    license: { fileName: LICENSE_FILE },
   },
   plugins: [
     svelte(),
+    serviceWorkerLicenses(),
     VitePWA({
-      registerType: "autoUpdate",
+      // neue Versionen meldet die App selbst, siehe `src/lib/update.ts`
+      registerType: "prompt",
       includeAssets: ["icons/icon.svg"],
       manifest: {
+        id: "/",
         name: "Steinpaar – Mahjong-Solitaire",
         short_name: "Steinpaar",
         description: "Mahjong-Solitaire: kostenlos, werbefrei und offline spielbar.",
         lang: "de",
+        categories: ["games"],
         start_url: "/",
         display: "standalone",
         orientation: "portrait",
@@ -26,10 +32,37 @@ export default defineConfig({
           { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
           { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
+        shortcuts: [
+          {
+            name: "Fortsetzen",
+            description: "Die laufende Partie weiterspielen",
+            url: "/?continue",
+            icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+          },
+        ],
+        // erzeugt mit `tools/screenshots.ts`
+        screenshots: [
+          {
+            src: "screenshots/karte.png",
+            sizes: "720x1440",
+            type: "image/png",
+            form_factor: "narrow",
+            label: "Levelkarte mit Kapiteln und Sternen",
+          },
+          {
+            src: "screenshots/brett.png",
+            sizes: "720x1440",
+            type: "image/png",
+            form_factor: "narrow",
+            label: "Spielbrett mit Hilfen",
+          },
+        ],
       },
       workbox: {
         // Alles Statische cachen – das Spiel läuft komplett offline
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,woff2}", LICENSE_FILE],
+        // die sieht nur der Installationsdialog
+        globIgnores: ["screenshots/**"],
       },
     }),
   ],

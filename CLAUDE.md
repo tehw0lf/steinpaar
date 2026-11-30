@@ -76,6 +76,16 @@ they are, the snow stays behind the board and catches no taps, and motion respec
 End-to-end tests import `test` from `e2e/test.ts`, which fixes the date outside
 the season so they behave the same all year.
 
+## Updates and licences
+
+The service worker waits (`registerType: "prompt"`). `update.ts` reloads only
+after the player asked for it, also when a second tab switched the version.
+
+Vite writes `licenses.txt` for the bundled packages; `tools/vite-licenses.ts`
+appends the Workbox runtime of the service worker. A browser test compares the
+list with the built runtime. Rerun `tools/screenshots.ts` after visible changes
+to the map or the board.
+
 ## Security headers
 
 `security-headers.conf` allows scripts from `'self'` only. No inline scripts, no

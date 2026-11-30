@@ -57,6 +57,13 @@ a confirmation. The map reminds you when new progress has not been saved for two
 weeks. The checksum detects damaged files; it is no protection against editing
 your own progress.
 
+## Installing and updates
+
+The installed app offers a shortcut to resume the running game. A new version is
+announced on the map and loaded only when you ask for it; during a game a dot on
+the map button is the only sign. The licences of the bundled libraries are linked
+at the bottom of the map.
+
 ## Status
 
 German and English, light and dark theme. Progress and the running game are
@@ -73,6 +80,13 @@ npm run lint      # ESLint and svelte-check
 npm test          # engine and adapter tests (Node >= 22.6)
 npm run build     # production build with service worker in dist/
 npm run e2e       # Playwright, phone viewport (once: npx playwright install chromium)
+```
+
+The screenshots of the web app manifest come from the running app: start
+`npm run preview` after a build, then run
+
+```bash
+node --experimental-strip-types tools/screenshots.ts
 ```
 
 ## License
