@@ -398,5 +398,6 @@ test("Einstellungen: ungültige Eingaben fallen auf den Standard zurück", () =>
     lang: "en",
     level: "hard",
     festive: true,
+    sound: true,
   });
 });

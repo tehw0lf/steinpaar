@@ -8,6 +8,8 @@ export interface Settings {
   level: LevelId;
   /** Weihnachtsdesign automatisch zur Weihnachtszeit */
   festive: boolean;
+  /** Töne und Vibration */
+  sound: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lang: "de",
   level: "medium",
   festive: true,
+  sound: true,
 };
 
 const KEY = "steinpaar-settings";
@@ -27,6 +30,7 @@ export function parseSettings(raw: string | null): Settings {
       lang: LANGS.find((l) => l === value?.lang) ?? DEFAULT_SETTINGS.lang,
       level: LEVEL_IDS.find((l) => l === value?.level) ?? DEFAULT_SETTINGS.level,
       festive: value?.festive !== false,
+      sound: value?.sound !== false,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

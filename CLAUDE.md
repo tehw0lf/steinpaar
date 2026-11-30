@@ -66,6 +66,13 @@ After changing a layout or the catalog run `node --experimental-strip-types
 tools/calibrate.ts`: a simple strategy without helps must win at least 25 % of
 the deals of every level (`tests/calibration.test.ts`).
 
+## Sound
+
+`sounds.ts` maps engine events to tones and vibration; the engine knows nothing
+about it. Tones are synthesised with the Web Audio API, no audio files. The audio
+context is created with the first tone, inside the gesture that caused it.
+Missing support must never break the game.
+
 ## Season
 
 `season.ts` decides when the winter design shows; `data-season="winter"` on

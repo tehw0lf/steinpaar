@@ -48,6 +48,12 @@ snow, a string of lights, icy tile edges and a short shower after a win. It can 
 switched off on the map, and follows the light and dark theme. Tile faces never
 change.
 
+## Sound
+
+Short tones, synthesised in the app, answer pairs, slips, helps and the end of a
+game; phones also vibrate briefly on a pair or a slip. Both are on by default and
+can be switched off together on the map.
+
 ## Backup
 
 Progress lives on the device only. Under "Backup" it can be saved as a file and

@@ -52,6 +52,7 @@ export interface Texts {
   darkTheme: string;
   switchLanguage: string;
   festiveDesign: string;
+  sound: string;
   licenses: string;
   updateReady: string;
   reload: string;
@@ -157,6 +158,7 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     darkTheme: "Dunkles Design",
     switchLanguage: "Switch to English",
     festiveDesign: "Weihnachtsdesign",
+    sound: "Töne und Vibration",
     licenses: "Lizenzen",
     updateReady: "Neue Version verfügbar.",
     reload: "Neu laden",
@@ -272,6 +274,7 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     darkTheme: "Dark theme",
     switchLanguage: "Auf Deutsch wechseln",
     festiveDesign: "Christmas design",
+    sound: "Sound and vibration",
     licenses: "Licences",
     updateReady: "New version available.",
     reload: "Reload",

@@ -19,6 +19,7 @@
   import { isChapterOpen, isLevelOpen, totalStars } from "./lib/progression/profile.ts";
   import { isFestive } from "./lib/season.ts";
   import { loadSettings, saveSettings } from "./lib/settings.ts";
+  import { createFeedback } from "./lib/sounds.ts";
   import { SAVE_KEY } from "./lib/storage/store.ts";
   import { isBackupDue } from "./lib/storage/transfer.ts";
   import { watchUpdates } from "./lib/update.ts";
@@ -47,6 +48,7 @@
   const defaultThemeColor = themeColor?.getAttribute("content") ?? "";
 
   const adapter = new LocalAdapter();
+  const feedback = createFeedback();
   let settings = $state(loadSettings());
   let snapshot = $state.raw<Snapshot>(null!);
   let view = $state<View>("map");
@@ -110,6 +112,8 @@
       if (view === "game" && !next.game) view = "map";
       error = null;
       now = adapter.elapsed();
+      // noch innerhalb der Geste, die den Zug ausgelöst hat
+      if (next.game && settings.sound) feedback(next.game.events);
       const peek = next.game?.events.find((event) => event.type === "peek");
       if (peek) peeking = false;
       if (next.game?.events.some((event) => event.type === "won")) celebrate();
@@ -305,7 +309,7 @@
   {:else}
     {#if season}
       <button
-        class="secondary festive"
+        class="secondary toggle"
         aria-label={t.festiveDesign}
         aria-pressed={settings.festive}
         onclick={() => (settings.festive = !settings.festive)}
@@ -315,6 +319,17 @@
         </svg>
       </button>
     {/if}
+    <button
+      class="secondary toggle"
+      aria-label={t.sound}
+      aria-pressed={settings.sound}
+      onclick={() => (settings.sound = !settings.sound)}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 9h4l5-4v14l-5-4H4Z" />
+        <path d={settings.sound ? "M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" : "m16 9 6 6m0-6-6 6"} />
+      </svg>
+    </button>
     <button
       class="secondary"
       aria-label={settings.theme === "light" ? t.darkTheme : t.lightTheme}
@@ -452,7 +467,7 @@
     font-size: 1.15rem;
   }
 
-  .festive svg {
+  .toggle svg {
     display: block;
     width: 22px;
     height: 22px;
@@ -461,9 +476,10 @@
     stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
-  .festive[aria-pressed="false"] {
+  .toggle[aria-pressed="false"] {
     opacity: 0.55;
   }
 
