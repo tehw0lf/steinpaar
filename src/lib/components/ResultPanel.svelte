@@ -14,6 +14,7 @@
     t,
     note,
     zen,
+    daily,
     onnext,
     onretry,
     onnew,
@@ -27,9 +28,12 @@
     note: string | null;
     /** ohne Sterne, Zeit und Punkte */
     zen: boolean;
+    /** beim Tagesbrett: ob der Versuch zählte, und die Serie danach */
+    daily: { ranked: boolean; streak: number } | null;
     onnext: (() => void) | null;
     onretry: () => void;
-    onnew: () => void;
+    /** `null`: Es gibt keine neue Verteilung (Tagesbrett) */
+    onnew: (() => void) | null;
     onmap: () => void;
   } = $props();
 
@@ -67,6 +71,17 @@
   {:else}
     <p>{t.tilesLeft(left)}</p>
   {/if}
+  {#if daily}
+    <p role="status">
+      {#if !daily.ranked}
+        {t.dailyPractice}
+      {:else if won}
+        {t.dailySolved(daily.streak)}
+      {:else}
+        {t.dailyFailed}
+      {/if}
+    </p>
+  {/if}
   {#if !zen}
     <dl>
       <dt>{t.time}</dt>
@@ -83,7 +98,7 @@
   <div class="actions">
     {#if onnext}<button class="primary" onclick={onnext}>{t.nextLevel}</button>{/if}
     {#if !won}<button class="primary" onclick={onretry}>{t.retry}</button>{/if}
-    <button class="secondary" onclick={onnew}>{t.newDeal}</button>
+    {#if onnew}<button class="secondary" onclick={onnew}>{t.newDeal}</button>{/if}
     <button class="secondary" onclick={onmap}>{t.map}</button>
   </div>
 </section>

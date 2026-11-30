@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Texts } from "../i18n.ts";
   import type { Kind, Look } from "../progression/cosmetics.ts";
+  import type { DailyStatus } from "../progression/daily.ts";
+  import { DAILY_CHAPTER } from "../progression/modes.ts";
   import {
     CAMPAIGN,
     CHAPTERS,
@@ -24,6 +26,8 @@
     onlevel,
     onfree,
     onzen,
+    daily,
+    ondaily,
     onresume,
     onbackup,
     due,
@@ -36,6 +40,8 @@
     onlevel: (level: CampaignLevel) => void;
     onfree: () => void;
     onzen: () => void;
+    daily: { status: DailyStatus; streak: number; best: number };
+    ondaily: () => void;
     onresume: (() => void) | null;
     onbackup: () => void;
     /** ungesicherter Fortschritt, an den erinnert werden soll */
@@ -85,6 +91,20 @@
       <button class="secondary" onclick={onzen}>{t.zen}</button>
       <button class="secondary" onclick={onbackup}>{t.backup}</button>
     </div>
+    <button
+      class="daily"
+      disabled={!isChapterOpen(profile, DAILY_CHAPTER)}
+      data-daily={daily.status}
+      onclick={ondaily}
+    >
+      <strong>{t.daily}</strong>
+      {#if isChapterOpen(profile, DAILY_CHAPTER)}
+        <span>{t.dailyStatus[daily.status]}</span>
+        <small>{t.dailyStreak(daily.streak, daily.best)}</small>
+      {:else}
+        <span>{t.layoutLocked(DAILY_CHAPTER)}</span>
+      {/if}
+    </button>
     <Appearance {profile} {look} {winter} {t} onpick={onlook} />
   </section>
 
@@ -194,6 +214,24 @@
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .daily {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px;
+    background: var(--surface);
+    color: var(--on-surface);
+    text-align: left;
+  }
+
+  .daily:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .daily small {
+    font-size: 0.8rem;
   }
 
   .reminder {

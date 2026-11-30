@@ -5,14 +5,16 @@
 import { LAYOUTS } from "../engine/layouts/index.ts";
 import { HELPS, type Action, type Budget } from "../engine/types.ts";
 import { CAMPAIGN, FREE_LAYOUT, type GameMode } from "../progression/catalog.ts";
+import { emptyDaily, isDate, type DailyRecord } from "../progression/daily.ts";
 import { LEVEL_IDS } from "../progression/levels.ts";
 import { BONUS_HELPS, MAX_BONUS, emptyProfile, type Profile, type Reward } from "../progression/profile.ts";
 
 /**
  * 1: bis 0.1.8
- * 2: freies Spiel mit wählbarem Brett, Zen
+ * 2: bis 0.1.10; freies Spiel mit wählbarem Brett, Zen
+ * 3: Tagesbrett mit Serie
  */
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 
 export interface SavedGame {
   generator: number;
@@ -24,6 +26,8 @@ export interface SavedGame {
   budget: Budget;
   reserve: Budget;
   retry: boolean;
+  /** der gewertete Versuch eines Tagesbretts */
+  ranked?: boolean;
   elapsed: number;
   actions: Action[];
   /** gesetzt, sobald ein Sieg verbucht ist */
@@ -54,17 +58,18 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
- * Hebt ein Dokument mit Schema 1 auf den aktuellen Stand; anderes bleibt, wie es
- * ist. Damals lief das freie Spiel immer auf demselben Brett. Das Profil hat sich
- * nicht geändert, deshalb gilt das auch für Sicherungsdateien.
+ * Hebt ein älteres Dokument auf den aktuellen Stand; anderes bleibt, wie es ist.
+ * Gilt für den Speicher und für Sicherungsdateien (ohne laufende Partie).
  */
 export function upgrade(value: unknown): unknown {
-  if (!isRecord(value) || value.schema !== 1) return value;
-  let { game } = value;
-  if (isRecord(game) && isRecord(game.mode) && game.mode.type === "free") {
+  if (!isRecord(value) || (value.schema !== 1 && value.schema !== 2)) return value;
+  let { game, profile } = value;
+  // Bei Schema 1 lief das freie Spiel immer auf demselben Brett.
+  if (value.schema === 1 && isRecord(game) && isRecord(game.mode) && game.mode.type === "free") {
     game = { ...game, mode: { ...game.mode, layoutId: FREE_LAYOUT } };
   }
-  return { ...value, schema: SCHEMA, game };
+  if (isRecord(profile)) profile = { ...profile, daily: emptyDaily() };
+  return { ...value, schema: SCHEMA, game, profile };
 }
 
 export const isCount = (value: unknown): value is number =>
@@ -75,6 +80,15 @@ export const isBudget = (value: unknown): value is Budget =>
 
 export const isBackup = (value: unknown): value is Backup =>
   isRecord(value) && isCount(value.at) && isCount(value.xp);
+
+function readDaily(value: unknown): DailyRecord | null {
+  if (!isRecord(value)) return null;
+  const { lastDate, streak, bestStreak, attempted } = value;
+  if (lastDate !== null && !isDate(lastDate)) return null;
+  if (attempted !== null && !isDate(attempted)) return null;
+  if (!isCount(streak) || !isCount(bestStreak) || streak > bestStreak) return null;
+  return { lastDate, streak, bestStreak, attempted };
+}
 
 /** Baut das Profil aus geprüften Feldern neu auf; `null`, wenn etwas nicht stimmt. */
 export function readProfile(value: unknown): Profile | null {
@@ -91,12 +105,15 @@ export function readProfile(value: unknown): Profile | null {
     if (!isCount(clears) || clears < 1 || !isCount(bestScore)) return null;
     levels[id] = { stars, clears, bestScore };
   }
+  const daily = readDaily(value.daily);
+  if (!daily) return null;
   const { hint, undo, peek } = inventory;
-  return { xp, nextBonus, levels, inventory: { hint, undo, peek, shuffle: 0 } };
+  return { xp, nextBonus, levels, inventory: { hint, undo, peek, shuffle: 0 }, daily };
 }
 
 function isMode(value: unknown): value is GameMode {
   if (!isRecord(value)) return false;
+  if (value.type === "daily") return isDate(value.date);
   if (value.type === "free" || value.type === "zen") {
     return (
       LEVEL_IDS.some((id) => id === value.level) &&
@@ -131,6 +148,7 @@ export function isSavedGame(value: unknown): value is SavedGame {
     isBudget(value.budget) &&
     isBudget(value.reserve) &&
     typeof value.retry === "boolean" &&
+    (value.ranked === undefined || typeof value.ranked === "boolean") &&
     isCount(value.elapsed) &&
     Array.isArray(value.actions) &&
     value.actions.every(isRecord) &&

@@ -48,7 +48,7 @@ test("Manifest mit ID, Verknüpfung und Screenshots in den genannten Größen", 
   const manifest = await (await request.get("/manifest.webmanifest")).json();
   expect(manifest.id).toBe("/");
   expect(manifest.categories).toEqual(["games"]);
-  expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual(["/?continue"]);
+  expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual(["/?continue", "/?daily"]);
   expect(manifest.screenshots.length).toBeGreaterThanOrEqual(2);
   for (const shot of manifest.screenshots) {
     const image = await (await request.get(`/${shot.src}`)).body();

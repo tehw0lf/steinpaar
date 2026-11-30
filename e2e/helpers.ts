@@ -7,6 +7,7 @@ import { freePairs } from "../src/lib/engine/status.ts";
 import { matchKey } from "../src/lib/engine/tiles.ts";
 import { noHelps, type Action, type Command, type Face } from "../src/lib/engine/types.ts";
 import { rulesFor, type GameMode } from "../src/lib/progression/catalog.ts";
+import { dailyDeal } from "../src/lib/progression/daily.ts";
 import { emptyProfile, type Profile } from "../src/lib/progression/profile.ts";
 import { SCHEMA, type SaveData, type SavedGame } from "../src/lib/storage/schema.ts";
 
@@ -70,7 +71,7 @@ const deal = (game: SavedGame) =>
 
 /** Partie kurz vor dem Sieg; `last` ist das fehlende Paar. */
 export function almostWon(mode: GameMode) {
-  const game = savedGame(mode, 5);
+  const game = savedGame(mode, mode.type === "daily" ? dailyDeal(mode.date).seed : 5);
   const { solution } = deal(game);
   game.actions = taps(solution.slice(0, -1).flat());
   return { game, last: solution.at(-1)! };

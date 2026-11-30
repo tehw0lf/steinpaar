@@ -39,6 +39,12 @@ export default defineConfig({
             url: "/?continue",
             icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }],
           },
+          {
+            name: "Daily",
+            description: "Das Brett des Tages",
+            url: "/?daily",
+            icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+          },
         ],
         // erzeugt mit `tools/screenshots.ts`
         screenshots: [

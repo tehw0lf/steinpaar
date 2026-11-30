@@ -35,6 +35,14 @@ chapters open with the total number of stars.
   tiles), Cross and Islands (72 each) from the start, the other campaign boards
   once their chapter is open.
 
+## Daily
+
+From chapter 2 on there is one board per calendar day, the same on every device,
+on medium difficulty. Only the first attempt counts, starting with its first move;
+after that the day's board is practice. Solving it on consecutive days builds a
+streak. It earns no XP and no bonuses. The date comes from the device clock; no
+server is involved. The installed app has a shortcut to it.
+
 ## Helps and stars
 
 - **Hint** marks a free pair, **Undo** takes the last pair back, **Peek** shows
@@ -87,7 +95,7 @@ at the bottom of the map.
 German and English, light and dark theme. Progress and the running game are
 stored on the device only.
 
-Planned: more modes and layouts.
+Planned: time attack.
 
 ## Development
 
