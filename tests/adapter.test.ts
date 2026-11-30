@@ -325,7 +325,7 @@ test("Speicher: ohne Platz für die Sicherung wird nichts überschrieben", () =>
 });
 
 test("Speicher: ein neuerer Stand wird nie überschrieben", () => {
-  const raw = JSON.stringify({ schema: 3, anything: true });
+  const raw = JSON.stringify({ schema: 4, anything: true });
   const storage = memoryStorage({ [SAVE_KEY]: raw });
   const adapter = new LocalAdapter(storage);
   assert.equal(latest(adapter)().notice, "newer");

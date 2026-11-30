@@ -1,5 +1,6 @@
 import type { Dragon, EngineErrorCode, Face, Help, Suit, Wind } from "./engine/types.ts";
 import type { Kind, Requirement, TableId, TileBackId } from "./progression/cosmetics.ts";
+import type { DailyStatus } from "./progression/daily.ts";
 import type { LevelId } from "./progression/levels.ts";
 import type { ImportError } from "./storage/transfer.ts";
 
@@ -11,6 +12,13 @@ export interface Texts {
   map: string;
   mapTitle: string;
   freePlay: string;
+  daily: string;
+  dailyStatus: Record<DailyStatus, string>;
+  dailyStreak: (streak: number, best: number) => string;
+  dailySolved: (streak: number) => string;
+  dailyFailed: string;
+  dailyPractice: string;
+  discardDaily: string;
   zen: string;
   zenIntro: string;
   zenInfo: (helps: number) => string;
@@ -108,6 +116,18 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     map: "Karte",
     mapTitle: "Kampagne",
     freePlay: "Freies Spiel",
+    daily: "Daily",
+    dailyStatus: {
+      open: "Heute noch offen: ein gewerteter Versuch",
+      running: "Dein Versuch läuft",
+      solved: "Heute gelöst",
+      missed: "Heute nicht gelöst. Üben geht weiter.",
+    },
+    dailyStreak: (n, best) => `Serie: ${n} ${n === 1 ? "Tag" : "Tage"} · beste: ${best}`,
+    dailySolved: (n) => `Daily gelöst! Serie: ${n} ${n === 1 ? "Tag" : "Tage"}`,
+    dailyFailed: "Der gewertete Versuch für heute ist verbraucht.",
+    dailyPractice: "Übung: zählt nicht für die Serie.",
+    discardDaily: "Der gewertete Daily-Versuch zählt dann als nicht gelöst.",
     zen: "Zen",
     zenIntro: "Ohne Uhr, Sterne und XP. Zurück ist unbegrenzt.",
     zenInfo: (helps) => `${helps} Hilfen · Zurück unbegrenzt`,
@@ -251,6 +271,18 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     map: "Map",
     mapTitle: "Campaign",
     freePlay: "Free play",
+    daily: "Daily",
+    dailyStatus: {
+      open: "Open today: one attempt counts",
+      running: "Your attempt is running",
+      solved: "Solved today",
+      missed: "Not solved today. You can still practise.",
+    },
+    dailyStreak: (n, best) => `Streak: ${n} ${n === 1 ? "day" : "days"} · best: ${best}`,
+    dailySolved: (n) => `Daily solved! Streak: ${n} ${n === 1 ? "day" : "days"}`,
+    dailyFailed: "Today's counted attempt is used up.",
+    dailyPractice: "Practice: does not count for the streak.",
+    discardDaily: "The counted Daily attempt will then be unsolved.",
     zen: "Zen",
     zenIntro: "No clock, stars or XP. Undo is unlimited.",
     zenInfo: (helps) => `${helps} helps · unlimited undo`,

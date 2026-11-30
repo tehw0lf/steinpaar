@@ -1,6 +1,7 @@
 /** Die Kampagne als Daten: sechs Kapitel mit je zehn Leveln. */
 import { LAYOUTS } from "../engine/layouts/index.ts";
 import type { Budget } from "../engine/types.ts";
+import { DAILY_LEVEL, dailyDeal, isDate } from "./daily.ts";
 import { LEVELS, type Level, type LevelId } from "./levels.ts";
 
 export const LEVELS_PER_CHAPTER = 10;
@@ -69,11 +70,13 @@ export function campaignLevel(id: string): CampaignLevel | undefined {
 
 /**
  * Ein Level der Kampagne oder eine der drei Stufen auf einem wählbaren Brett:
- * als freies Spiel oder als Zen (ohne Uhr und Wertung, Zurück unbegrenzt).
+ * als freies Spiel oder als Zen (ohne Uhr und Wertung, Zurück unbegrenzt), oder
+ * das Tagesbrett eines Datums.
  */
 export type GameMode =
   | { type: "free" | "zen"; level: LevelId; layoutId: string }
-  | { type: "campaign"; id: string };
+  | { type: "campaign"; id: string }
+  | { type: "daily"; date: string };
 
 /** Brett des freien Spiels, solange kein anderes gewählt ist */
 export const FREE_LAYOUT = "pagode";
@@ -81,6 +84,10 @@ export const FREE_LAYOUT = "pagode";
 /** Regeln und Brett zu einem Modus; `undefined`, wenn es ihn nicht gibt. */
 export function rulesFor(mode: GameMode): (Level & { layoutId: string }) | undefined {
   if (mode.type === "campaign") return campaignLevel(mode.id);
+  if (mode.type === "daily") {
+    if (!isDate(mode.date)) return undefined;
+    return { ...LEVELS[DAILY_LEVEL], layoutId: dailyDeal(mode.date).layoutId };
+  }
   const level = LEVELS[mode.level];
   if (!level || !LAYOUTS.some((layout) => layout.id === mode.layoutId)) return undefined;
   return { ...level, layoutId: mode.layoutId };

@@ -7,6 +7,7 @@ import { GENERATOR_VERSION } from "../engine/generator.ts";
 import { EngineError, type Action, type Command, type EngineErrorCode, type GameState } from "../engine/types.ts";
 import { campaignLevel, rulesFor, type GameMode } from "../progression/catalog.ts";
 import { newlyUnlocked } from "../progression/cosmetics.ts";
+import { dailyDeal, isCountable, solveDaily } from "../progression/daily.ts";
 import { isModeOpen } from "../progression/modes.ts";
 import { applyWin, type Profile } from "../progression/profile.ts";
 import { score, stars } from "../progression/scoring.ts";
@@ -101,7 +102,15 @@ export class LocalAdapter implements GameAdapter {
     const rules = rulesFor(mode);
     if (!rules || !isModeOpen(this.data.profile, mode)) return;
     const { layoutId, difficulty, budget } = rules;
-    this.start({ mode, seed, layoutId, difficulty, budget: { ...budget }, retry: false });
+    this.start({
+      mode,
+      // die Verteilung des Tagesbretts steht mit dem Datum fest
+      seed: mode.type === "daily" ? dailyDeal(mode.date).seed : seed,
+      layoutId,
+      difficulty,
+      budget: { ...budget },
+      retry: false,
+    });
   }
 
   retry(): void {
@@ -116,6 +125,12 @@ export class LocalAdapter implements GameAdapter {
     const next = this.attempt(() => reduce(this.state!, action));
     if (!next) return;
     this.state = next;
+    // Mit dem ersten Zug ist der gewertete Versuch des Tages begonnen.
+    const { daily } = this.data.profile;
+    if (game.actions.length === 0 && game.mode.type === "daily" && isCountable(daily, game.mode.date)) {
+      game.ranked = true;
+      this.data.profile = { ...this.data.profile, daily: { ...daily, attempted: game.mode.date } };
+    }
     game.actions.push(action);
     game.elapsed = action.at;
     // Ein genommener Bonus verlässt im selben Schreibvorgang das Inventar.
@@ -167,12 +182,17 @@ export class LocalAdapter implements GameAdapter {
     this.run();
   }
 
-  /** Verbucht den Sieg eines Kampagnenlevels genau einmal. */
+  /** Verbucht den Sieg eines Kampagnenlevels oder Tagesbretts genau einmal. */
   private record(): boolean {
     const game = this.data.game;
-    if (!game || game.reward || game.mode.type !== "campaign" || this.state?.status !== "won") {
-      return false;
+    if (!game || this.state?.status !== "won") return false;
+    if (game.mode.type === "daily") {
+      const { daily } = this.data.profile;
+      const solved = game.ranked ? solveDaily(daily, game.mode.date) : daily;
+      this.data.profile = { ...this.data.profile, daily: solved };
+      return solved !== daily;
     }
+    if (game.reward || game.mode.type !== "campaign") return false;
     const level = campaignLevel(game.mode.id)!;
     const earned = stars(this.state, level);
     if (earned === 0) return false;
@@ -235,6 +255,7 @@ export class LocalAdapter implements GameAdapter {
       game: this.state,
       mode: this.data.game?.mode ?? null,
       reward: this.data.game?.reward ?? null,
+      ranked: this.data.game?.ranked === true,
       profile: this.data.profile,
       backup: this.data.backup,
       notice: this.notice,

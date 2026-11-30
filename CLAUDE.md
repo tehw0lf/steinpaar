@@ -47,7 +47,8 @@ The UI changes a game only through the `GameAdapter` interface. It reads
   leaves the inventory in the same write that uses it. Progress is never dropped
   silently: an unreadable document is backed up, a newer schema is not written.
   Validate everything read from storage in `schema.ts`.
-  Schema history: 1 until 0.1.8; 2 adds the board of free play and Zen.
+  Schema history: 1 until 0.1.8; 2 until 0.1.10 adds the board of free play and
+  Zen; 3 adds the Daily record.
   `upgrade` brings older saves and backup files up to date.
 - `transfer.ts` – the backup file. Treat an imported file as untrusted: size
   limit, kind, checksum and `readProfile`. Only mark progress as saved once the
@@ -58,6 +59,14 @@ The UI changes a game only through the `GameAdapter` interface. It reads
   and a test for the old one.
 - The engine is language-free: `EngineError` carries a stable code that
   `i18n.ts` translates. A test asserts every code exists in every language.
+
+## Daily
+
+`progression/daily.ts` derives board and seed from the local date. `ROTATION` is
+its own fixed list: adding a board must not change any day. Changing the list, the
+level or the hash changes the current day for players on different versions. The
+attempt is marked on the first action (`ranked` in the saved game) and booked
+once by `solveDaily`.
 
 ## Adding a layout
 

@@ -10,6 +10,8 @@ export interface Snapshot {
   mode: GameMode | null;
   /** Belohnung der laufenden Partie, sobald ihr Sieg verbucht ist */
   reward: Reward | null;
+  /** die laufende Partie ist der gewertete Versuch eines Tagesbretts */
+  ranked: boolean;
   profile: Profile;
   backup: Backup | null;
   notice: Notice | null;

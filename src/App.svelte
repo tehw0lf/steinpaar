@@ -16,8 +16,9 @@
     type GameMode,
   } from "./lib/progression/catalog.ts";
   import { DEFAULT_LOOK, wearable } from "./lib/progression/cosmetics.ts";
+  import { currentStreak, dailyStatus, localDate } from "./lib/progression/daily.ts";
   import type { LevelId } from "./lib/progression/levels.ts";
-  import { isLayoutOpen } from "./lib/progression/modes.ts";
+  import { isLayoutOpen, isModeOpen } from "./lib/progression/modes.ts";
   import { isChapterOpen, isLevelOpen, totalStars } from "./lib/progression/profile.ts";
   import { isFestive } from "./lib/season.ts";
   import { loadSettings, saveSettings } from "./lib/settings.ts";
@@ -63,6 +64,7 @@
   let revealTimer: ReturnType<typeof setTimeout> | undefined;
   let persisted = false;
   let season = $state(isFestive(new Date()));
+  let today = $state(localDate(new Date()));
   let celebrating = $state(false);
   let celebrationTimer: ReturnType<typeof setTimeout> | undefined;
   let updateReady = $state(false);
@@ -88,10 +90,20 @@
   const title = $derived.by(() => {
     if (level) return `${t.layouts[level.layoutId]} ${level.number}`;
     if (!mode || mode.type === "campaign") return "";
+    if (mode.type === "daily") return `${t.daily} · ${t.layouts[rules!.layoutId]}`;
     const layout = t.layouts[mode.layoutId];
     return mode.type === "zen" ? `${t.zen} · ${layout}` : `${layout} · ${t.levels[mode.level]}`;
   });
   const zen = $derived(mode?.type === "zen");
+  /** Der gewertete Versuch von heute läuft noch. */
+  const dailyRunning = $derived(
+    running && snapshot.ranked && mode?.type === "daily" && mode.date === today,
+  );
+  const daily = $derived({
+    status: dailyStatus(snapshot.profile.daily, today, dailyRunning),
+    streak: currentStreak(snapshot.profile.daily, today, dailyRunning),
+    best: snapshot.profile.daily.bestStreak,
+  });
   /** gewähltes Brett, solange es (etwa nach einem Import) noch offen ist */
   const layout = $derived(
     isLayoutOpen(snapshot.profile, settings.layout) ? settings.layout : FREE_LAYOUT,
@@ -145,6 +157,7 @@
   /** Eine installierte App bleibt oft über Tage offen. */
   function onVisibility() {
     season = isFestive(new Date());
+    today = localDate(new Date());
     syncClock();
     if (!document.hidden) updates.check();
   }
@@ -184,13 +197,15 @@
     const wanted = (history.state?.view ?? "map") as View;
     show(wanted === "game" && !snapshot.game ? "map" : wanted);
   }
-  /** Verknüpfung „Fortsetzen“ aus dem Manifest */
+  /** Verknüpfungen „Fortsetzen“ und „Daily“ aus dem Manifest */
   function start() {
-    const shortcut = new URLSearchParams(location.search).has("continue");
+    const query = new URLSearchParams(location.search);
+    const shortcut = ["continue", "daily"].find((name) => query.has(name));
     // sonst spränge auch ein späteres Neuladen wieder in die Partie
     if (shortcut) history.replaceState(history.state, "", location.pathname);
     restoreView();
-    if (shortcut && running) open("game");
+    if (shortcut === "continue" && running) open("game");
+    if (shortcut === "daily") chooseDaily();
   }
   start();
 
@@ -205,7 +220,7 @@
     if (!running) return begin(chosen);
     question = {
       title: t.discardTitle,
-      text: t.discardText,
+      text: dailyRunning ? `${t.discardText} ${t.discardDaily}` : t.discardText,
       confirm: t.discard,
       yes: () => begin(chosen),
     };
@@ -215,6 +230,14 @@
     // Das laufende Level antippen setzt es fort.
     if (running && mode?.type === "campaign" && mode.id === id) open("game");
     else choose({ type: "campaign", id });
+  }
+
+  function chooseDaily() {
+    today = localDate(new Date());
+    const chosen: GameMode = { type: "daily", date: today };
+    if (!isModeOpen(snapshot.profile, chosen)) return;
+    if (running && mode?.type === "daily" && mode.date === today) open("game");
+    else choose(chosen);
   }
 
   function chooseBoard(type: "free" | "zen", chosen: LevelId) {
@@ -267,7 +290,10 @@
     adapter.dispatch({ type: "peek", tile });
   }
 
-  const ticker = setInterval(() => (now = adapter.elapsed()), 500);
+  const ticker = setInterval(() => {
+    now = adapter.elapsed();
+    today = localDate(new Date());
+  }, 500);
   onDestroy(() => {
     clearInterval(ticker);
     clearTimeout(revealTimer);
@@ -398,6 +424,8 @@
       onlevel={(chosen) => chooseLevel(chosen.id)}
       onfree={() => open("free")}
       onzen={() => open("zen")}
+      {daily}
+      ondaily={chooseDaily}
       onresume={running ? () => open("game") : null}
       onbackup={() => open("backup")}
       due={backupDue}
@@ -444,9 +472,12 @@
         {t}
         note={lockNote}
         {zen}
+        daily={mode.type === "daily"
+          ? { ranked: snapshot.ranked, streak: snapshot.profile.daily.streak }
+          : null}
         onnext={nextOpen ? () => begin({ type: "campaign", id: following!.id }) : null}
         onretry={() => adapter.retry()}
-        onnew={() => begin(mode)}
+        onnew={mode.type === "daily" ? null : () => begin(mode)}
         onmap={toMap}
       />
     {:else}
