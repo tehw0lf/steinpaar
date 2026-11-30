@@ -69,7 +69,8 @@ overlaps, support, even tile count and solvability; pin a deal for it in
 
 After changing a layout or the catalog run `node --experimental-strip-types
 tools/calibrate.ts`: a simple strategy without helps must win at least 25 % of
-the deals of every level (`tests/calibration.test.ts`).
+the deals of every level, and of every board on every difficulty of free play
+(`tests/calibration.test.ts`). A board no chapter uses is open from the start.
 
 ## Sound
 

@@ -1,5 +1,5 @@
 import { expect, test } from "./test.ts";
-import { CHAPTERS } from "../src/lib/progression/catalog.ts";
+import { LAYOUTS } from "../src/lib/engine/layouts/index.ts";
 import { counter, freePair, resume, savedGame, startFree, tile } from "./helpers.ts";
 
 test("Paar abräumen, neu laden, Stand ist noch da", async ({ page }) => {
@@ -25,10 +25,10 @@ for (const [width, height] of [
   [412, 839],
   [360, 740],
 ]) {
-  for (const chapter of CHAPTERS) {
-    test(`${chapter.layoutId} passt samt Hilfen auf ${width} px`, async ({ page }) => {
+  for (const { id: layoutId } of LAYOUTS) {
+    test(`${layoutId} passt samt Hilfen auf ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await resume(page, savedGame({ type: "campaign", id: `${chapter.number}-1` }, 1));
+      await resume(page, savedGame({ type: "free", level: "medium", layoutId }, 1));
       const toolbar = (await page.getByRole("toolbar").boundingBox())!;
       expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(height);
       const boxes = await page

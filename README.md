@@ -31,8 +31,9 @@ chapters open with the total number of stars.
 - **Zen** has no clock, stars or XP, and undo is unlimited, so a game only ends
   when it is cleared or given up. The other helps come from the budget of the
   chosen difficulty.
-- Free play and Zen run on a board of your choice: Garden and Pagoda from the
-  start, the others once their chapter is open.
+- Free play and Zen run on a board of your choice: Garden, Pagoda, Pond (76
+  tiles), Cross and Islands (72 each) from the start, the other campaign boards
+  once their chapter is open.
 
 ## Helps and stars
 

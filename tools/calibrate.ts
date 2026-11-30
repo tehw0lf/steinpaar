@@ -6,11 +6,12 @@
  */
 import { pathToFileURL } from "node:url";
 import { generateDeal } from "../src/lib/engine/generator.ts";
-import { getLayout } from "../src/lib/engine/layouts/index.ts";
+import { getLayout, LAYOUTS } from "../src/lib/engine/layouts/index.ts";
 import { freeTiles } from "../src/lib/engine/rules.ts";
 import { matchKey } from "../src/lib/engine/tiles.ts";
 import type { Face, Layout } from "../src/lib/engine/types.ts";
 import { CAMPAIGN } from "../src/lib/progression/catalog.ts";
+import { LEVEL_IDS, LEVELS } from "../src/lib/progression/levels.ts";
 
 function bestPair(layout: Layout, faces: Face[], removed: boolean[]): [number, number] | null {
   const groups = new Map<string, number[]>();
@@ -60,8 +61,13 @@ export function winRate(layoutId: string, difficulty: number, games: number): nu
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  for (const level of CAMPAIGN) {
-    const rate = winRate(level.layoutId, level.difficulty, 500);
-    console.log(level.id.padEnd(5), level.layoutId.padEnd(10), level.difficulty, `${Math.round(rate * 100)} %`);
+  const report = (name: string, layoutId: string, difficulty: number) => {
+    const rate = winRate(layoutId, difficulty, 500);
+    console.log(name.padEnd(8), layoutId.padEnd(10), difficulty, `${Math.round(rate * 100)} %`);
+  };
+  for (const level of CAMPAIGN) report(level.id, level.layoutId, level.difficulty);
+  // freies Spiel und Zen: jedes Brett in jeder Stufe
+  for (const { id } of LAYOUTS) {
+    for (const level of LEVEL_IDS) report(level, id, LEVELS[level].difficulty);
   }
 }
