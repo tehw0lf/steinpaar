@@ -3,7 +3,7 @@
  * nicht vertrauenswürdig: Größe, Kennung, Prüfsumme und jedes Feld werden geprüft.
  */
 import type { Profile } from "../progression/profile.ts";
-import { isRecord, readProfile, SCHEMA, type Backup } from "./schema.ts";
+import { isRecord, readProfile, SCHEMA, upgrade, type Backup } from "./schema.ts";
 
 export const FILE_KIND = "steinpaar-progress";
 /** Weit mehr, als alle Level je belegen */
@@ -52,7 +52,8 @@ export function readExport(text: string): ImportResult {
   if (value.schema > SCHEMA) return fail("newer");
   const { checksum: expected, ...body } = value;
   if (expected !== checksum(JSON.stringify(body))) return fail("damaged");
-  const profile = body.schema === SCHEMA ? readProfile(body.profile) : null;
+  const current = upgrade(body) as Record<string, unknown>;
+  const profile = current.schema === SCHEMA ? readProfile(current.profile) : null;
   const { exportedAt } = body;
   if (!profile || !Number.isSafeInteger(exportedAt)) return fail("damaged");
   return { ok: true, profile, exportedAt: exportedAt as number };

@@ -28,6 +28,11 @@ chapters open with the total number of stars.
   level's budget is empty, which limits that game to one star. Shuffle is never a
   bonus. Nothing is random and nothing can be bought.
 - **Free play** (easy, medium, hard) is practice without progress.
+- **Zen** has no clock, stars or XP, and undo is unlimited, so a game only ends
+  when it is cleared or given up. The other helps come from the budget of the
+  chosen difficulty.
+- Free play and Zen run on a board of your choice: Garden and Pagoda from the
+  start, the others once their chapter is open.
 
 ## Helps and stars
 

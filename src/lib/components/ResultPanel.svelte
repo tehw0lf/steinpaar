@@ -13,6 +13,7 @@
     reward,
     t,
     note,
+    zen,
     onnext,
     onretry,
     onnew,
@@ -24,6 +25,8 @@
     t: Texts;
     /** z. B. warum es noch nicht weitergeht */
     note: string | null;
+    /** ohne Sterne, Zeit und Punkte */
+    zen: boolean;
     onnext: (() => void) | null;
     onretry: () => void;
     onnew: () => void;
@@ -42,7 +45,9 @@
 
 <section class="result" class:won aria-labelledby="result-title">
   <h2 id="result-title">{won ? t.wonTitle : t.lostTitle}</h2>
-  {#if won}
+  {#if zen}
+    {#if !won}<p>{t.tilesLeft(left)}</p>{/if}
+  {:else if won}
     <p class="stars" role="img" aria-label={t.stars(earned)} data-stars={earned}>
       {#each [1, 2, 3] as star (star)}
         <span class:off={star > earned}>★</span>
@@ -62,16 +67,18 @@
   {:else}
     <p>{t.tilesLeft(left)}</p>
   {/if}
-  <dl>
-    <dt>{t.time}</dt>
-    <dd>{formatTime(game.elapsed)}</dd>
-    <dt>{t.points}</dt>
-    <dd>{score(game, rules)}</dd>
-    <dt>{t.helpsUsed}</dt>
-    <dd>{helpsUsed(game)}</dd>
-    <dt>{t.slips}</dt>
-    <dd>{slips(game)}</dd>
-  </dl>
+  {#if !zen}
+    <dl>
+      <dt>{t.time}</dt>
+      <dd>{formatTime(game.elapsed)}</dd>
+      <dt>{t.points}</dt>
+      <dd>{score(game, rules)}</dd>
+      <dt>{t.helpsUsed}</dt>
+      <dd>{helpsUsed(game)}</dd>
+      <dt>{t.slips}</dt>
+      <dd>{slips(game)}</dd>
+    </dl>
+  {/if}
   {#if note}<p>{note}</p>{/if}
   <div class="actions">
     {#if onnext}<button class="primary" onclick={onnext}>{t.nextLevel}</button>{/if}

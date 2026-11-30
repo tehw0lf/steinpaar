@@ -1,4 +1,6 @@
+import { LAYOUTS } from "./engine/layouts/index.ts";
 import { LANGS, type Lang } from "./i18n.ts";
+import { FREE_LAYOUT } from "./progression/catalog.ts";
 import {
   DEFAULT_LOOK,
   TABLE_IDS,
@@ -13,6 +15,8 @@ export interface Settings extends Look {
   lang: Lang;
   /** zuletzt gewählte Stufe */
   level: LevelId;
+  /** zuletzt gewähltes Brett für freies Spiel und Zen */
+  layout: string;
   /** Weihnachtsdesign automatisch zur Weihnachtszeit */
   festive: boolean;
   /** Töne und Vibration */
@@ -23,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "light",
   lang: "de",
   level: "medium",
+  layout: FREE_LAYOUT,
   festive: true,
   sound: true,
   ...DEFAULT_LOOK,
@@ -37,6 +42,7 @@ export function parseSettings(raw: string | null): Settings {
       theme: value?.theme === "dark" ? "dark" : "light",
       lang: LANGS.find((l) => l === value?.lang) ?? DEFAULT_SETTINGS.lang,
       level: LEVEL_IDS.find((l) => l === value?.level) ?? DEFAULT_SETTINGS.level,
+      layout: LAYOUTS.find((l) => l.id === value?.layout)?.id ?? DEFAULT_SETTINGS.layout,
       festive: value?.festive !== false,
       sound: value?.sound !== false,
       table: TABLE_IDS.find((id) => id === value?.table) ?? DEFAULT_LOOK.table,

@@ -139,6 +139,7 @@ test("Bonus: Rückgängig aus dem Vorrat hält eine Sackgasse offen", () => {
     faces,
     budget: noHelps(),
     reserve: { ...noHelps(), undo: 1 },
+    endlessUndo: false,
     history: [{ tiles: [0, 0] as [number, number], at: 0 }],
   };
   assert.equal(evaluate(stacks, board), "stuck");

@@ -34,7 +34,7 @@ function fakeClock() {
 }
 
 const pagode = getLayout("pagode");
-const medium: GameMode = { type: "free", level: "medium" };
+const medium: GameMode = { type: "free", level: "medium", layoutId: "pagode" };
 const first: GameMode = { type: "campaign", id: "1-1" };
 const SEED = 11;
 const solution = generateDeal(pagode, SEED, LEVELS.medium.difficulty).solution;
@@ -237,7 +237,7 @@ test("Migration: Spielstand von 0.1.2 wird zur freien Partie", () => {
   const storage = memoryStorage({ [LEGACY_KEY]: JSON.stringify(old) });
   const adapter = new LocalAdapter(storage, fakeClock().read);
   const state = latest(adapter)();
-  assert.deepEqual(state.mode, { type: "free", level: "hard" });
+  assert.deepEqual(state.mode, { type: "free", level: "hard", layoutId: "pagode" });
   assert.equal(state.game!.retry, true);
   assert.equal(adapter.elapsed(), 9000);
   assert.equal(state.notice, null);
@@ -272,7 +272,7 @@ test("Speicher: kaputte Partie wird verworfen, der Fortschritt bleibt", () => {
   for (const change of [
     { generator: -1 },
     { mode: { type: "campaign", id: "9-9" } },
-    { mode: { type: "free", level: "nope" } },
+    { mode: { type: "free", level: "nope", layoutId: "pagode" } },
     { layoutId: "nope" },
     { budget: { hint: -1 } },
     { reserve: undefined },
@@ -325,7 +325,7 @@ test("Speicher: ohne Platz für die Sicherung wird nichts überschrieben", () =>
 });
 
 test("Speicher: ein neuerer Stand wird nie überschrieben", () => {
-  const raw = JSON.stringify({ schema: 2, anything: true });
+  const raw = JSON.stringify({ schema: 3, anything: true });
   const storage = memoryStorage({ [SAVE_KEY]: raw });
   const adapter = new LocalAdapter(storage);
   assert.equal(latest(adapter)().notice, "newer");
@@ -397,6 +397,7 @@ test("Einstellungen: ungültige Eingaben fallen auf den Standard zurück", () =>
     theme: "dark",
     lang: "en",
     level: "hard",
+    layout: "pagode",
     festive: true,
     sound: true,
     table: "felt",

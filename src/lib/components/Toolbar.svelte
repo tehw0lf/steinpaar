@@ -40,20 +40,25 @@
 
 <div class="toolbar" role="toolbar" aria-label={t.toolbar}>
   {#each HELPS as help (help)}
-    {@const bonus = game.budget[help] === 0 && game.reserve[help] > 0}
+    {@const endless = help === "undo" && game.endlessUndo}
+    {@const bonus = !endless && game.budget[help] === 0 && game.reserve[help] > 0}
     <button
       class:active={help === "peek" && peeking}
       disabled={!usable[help]}
       aria-pressed={help === "peek" ? peeking : undefined}
-      aria-label={bonus
-        ? t.bonusLabel(t.helps[help], game.reserve[help])
-        : t.helpLabel(t.helps[help], game.budget[help])}
+      aria-label={endless
+        ? t.endlessLabel(t.helps[help])
+        : bonus
+          ? t.bonusLabel(t.helps[help], game.reserve[help])
+          : t.helpLabel(t.helps[help], game.budget[help])}
       data-help={help}
       onclick={() => onhelp(help)}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={ICONS[help]} /></svg>
       <span class="name">{t.helps[help]}</span>
-      <span class="count" class:bonus>{bonus ? `+${game.reserve[help]}` : game.budget[help]}</span>
+      <span class="count" class:bonus>
+        {endless ? "∞" : bonus ? `+${game.reserve[help]}` : game.budget[help]}
+      </span>
     </button>
   {/each}
 </div>

@@ -1,0 +1,17 @@
+/** Welche Bretter und Modi das Profil freigeschaltet hat. */
+import { LAYOUTS } from "../engine/layouts/index.ts";
+import { campaignLevel, CHAPTERS, FREE_LAYOUT, type GameMode } from "./catalog.ts";
+import { isChapterOpen, isLevelOpen, type Profile } from "./profile.ts";
+
+/** Kampagnenbretter erst mit ihrem Kapitel; das Startbrett des freien Spiels immer. */
+export function isLayoutOpen(profile: Profile, layoutId: string): boolean {
+  if (!LAYOUTS.some((layout) => layout.id === layoutId)) return false;
+  const chapter = CHAPTERS.find((c) => c.layoutId === layoutId);
+  return !chapter || layoutId === FREE_LAYOUT || isChapterOpen(profile, chapter.number);
+}
+
+export function isModeOpen(profile: Profile, mode: GameMode): boolean {
+  if (mode.type !== "campaign") return isLayoutOpen(profile, mode.layoutId);
+  const level = campaignLevel(mode.id);
+  return level !== undefined && isLevelOpen(profile, level);
+}

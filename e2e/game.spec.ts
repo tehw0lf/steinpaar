@@ -78,7 +78,7 @@ test("Sackgasse, Aufgeben, Niederlage und Wiederholung", async ({ page }) => {
 });
 
 test("freies Spiel: Sieg zeigt Sterne, aber keine XP", async ({ page }) => {
-  const { game, last } = almostWon({ type: "free", level: "medium" });
+  const { game, last } = almostWon({ type: "free", level: "medium", layoutId: "pagode" });
   await resume(page, game);
   for (const index of last) await tile(page, index).click();
   await expect(page.getByRole("heading", { name: "Abgeräumt!" })).toBeVisible();

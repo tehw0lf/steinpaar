@@ -8,7 +8,7 @@ import { matchKey } from "../src/lib/engine/tiles.ts";
 import { noHelps, type Action, type Command, type Face } from "../src/lib/engine/types.ts";
 import { rulesFor, type GameMode } from "../src/lib/progression/catalog.ts";
 import { emptyProfile, type Profile } from "../src/lib/progression/profile.ts";
-import type { SaveData, SavedGame } from "../src/lib/storage/schema.ts";
+import { SCHEMA, type SaveData, type SavedGame } from "../src/lib/storage/schema.ts";
 
 export const tile = (page: Page, index: number | string) => page.locator(`[data-tile="${index}"]`);
 export const help = (page: Page, name: string) => page.locator(`[data-help="${name}"]`);
@@ -56,7 +56,7 @@ export function savedGame(mode: GameMode, seed: number, extra: Partial<SavedGame
 }
 
 export const saveData = (game: SavedGame | null, profile: Partial<Profile> = {}): SaveData => ({
-  schema: 1,
+  schema: SCHEMA,
   profile: { ...emptyProfile(), ...profile },
   game,
   backup: null,
@@ -77,12 +77,13 @@ export function almostWon(mode: GameMode) {
 }
 
 /** Partie in der Sackgasse, mit Rettungen im Budget. */
-export function stuck() {
+export function stuck(mode: GameMode = { type: "free", level: "medium", layoutId: "pagode" }) {
   const layout = getLayout("pagode");
   for (let seed = 1; seed < 100; seed++) {
     const random = createRandom(seed);
-    const game = savedGame({ type: "free", level: "medium" }, seed);
-    let state = createGame(game satisfies NewGame);
+    const game = savedGame(mode, seed);
+    const endlessUndo = mode.type === "zen";
+    let state = createGame({ ...game, endlessUndo } satisfies NewGame);
     while (state.status === "playing") {
       const pairs = freePairs(layout, state);
       for (const action of taps(pairs[random.int(pairs.length)])) {

@@ -7,7 +7,8 @@ import { GENERATOR_VERSION } from "../engine/generator.ts";
 import { EngineError, type Action, type Command, type EngineErrorCode, type GameState } from "../engine/types.ts";
 import { campaignLevel, rulesFor, type GameMode } from "../progression/catalog.ts";
 import { newlyUnlocked } from "../progression/cosmetics.ts";
-import { applyWin, isLevelOpen, type Profile } from "../progression/profile.ts";
+import { isModeOpen } from "../progression/modes.ts";
+import { applyWin, type Profile } from "../progression/profile.ts";
 import { score, stars } from "../progression/scoring.ts";
 import type { Backup, SaveData, SavedGame } from "../storage/schema.ts";
 import { browserStorage, load, write, type Notice, type Storage } from "../storage/store.ts";
@@ -16,11 +17,15 @@ import type { GameAdapter, Snapshot } from "./types.ts";
 
 const isOver = (state: GameState) => state.status === "won" || state.status === "lost";
 
+/** Anfang einer Partie; die Regeln des Modus gelten auch beim Nachspielen. */
+const deal = (game: SavedGame) =>
+  createGame({ ...game, endlessUndo: game.mode.type === "zen" });
+
 /** Spielt eine gespeicherte Partie nach; `null`, wenn sie nicht mehr passt. */
 function replay(game: SavedGame): GameState | null {
   if (game.generator !== GENERATOR_VERSION) return null;
   try {
-    return game.actions.reduce(reduce, createGame(game));
+    return game.actions.reduce(reduce, deal(game));
   } catch {
     return null;
   }
@@ -94,8 +99,7 @@ export class LocalAdapter implements GameAdapter {
 
   newGame(mode: GameMode, seed: number): void {
     const rules = rulesFor(mode);
-    const level = mode.type === "campaign" ? campaignLevel(mode.id) : undefined;
-    if (!rules || (level && !isLevelOpen(this.data.profile, level))) return;
+    if (!rules || !isModeOpen(this.data.profile, mode)) return;
     const { layoutId, difficulty, budget } = rules;
     this.start({ mode, seed, layoutId, difficulty, budget: { ...budget }, retry: false });
   }
@@ -192,7 +196,8 @@ export class LocalAdapter implements GameAdapter {
   ): void {
     const { mode, seed, layoutId, difficulty, budget, retry } = options;
     const reserve = { ...this.data.profile.inventory };
-    if (mode.type === "free") reserve.hint = reserve.undo = reserve.peek = 0;
+    // Verdiente Boni gibt es nur in der Kampagne.
+    if (mode.type !== "campaign") reserve.hint = reserve.undo = reserve.peek = 0;
     const game: SavedGame = {
       generator: GENERATOR_VERSION,
       mode,
@@ -206,7 +211,7 @@ export class LocalAdapter implements GameAdapter {
       actions: [],
       reward: null,
     };
-    const state = this.attempt(() => createGame(game));
+    const state = this.attempt(() => deal(game));
     if (!state) return;
     this.data.game = game;
     this.state = state;

@@ -11,6 +11,13 @@ export interface Texts {
   map: string;
   mapTitle: string;
   freePlay: string;
+  zen: string;
+  zenIntro: string;
+  zenInfo: (helps: number) => string;
+  endlessLabel: (name: string) => string;
+  chooseLayout: string;
+  layoutLabel: (name: string, tiles: number) => string;
+  layoutLocked: (chapter: number) => string;
   resume: string;
   nextLevel: string;
   layouts: Record<string, string>;
@@ -101,6 +108,13 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     map: "Karte",
     mapTitle: "Kampagne",
     freePlay: "Freies Spiel",
+    zen: "Zen",
+    zenIntro: "Ohne Uhr, Sterne und XP. Zurück ist unbegrenzt.",
+    zenInfo: (helps) => `${helps} Hilfen · Zurück unbegrenzt`,
+    endlessLabel: (name) => `${name}, unbegrenzt`,
+    chooseLayout: "Brett wählen",
+    layoutLabel: (name, tiles) => `${name}, ${tiles} Steine`,
+    layoutLocked: (chapter) => `ab Kapitel ${chapter}`,
     resume: "Fortsetzen",
     nextLevel: "Nächstes Level",
     layouts: {
@@ -234,6 +248,13 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     map: "Map",
     mapTitle: "Campaign",
     freePlay: "Free play",
+    zen: "Zen",
+    zenIntro: "No clock, stars or XP. Undo is unlimited.",
+    zenInfo: (helps) => `${helps} helps · unlimited undo`,
+    endlessLabel: (name) => `${name}, unlimited`,
+    chooseLayout: "Choose a board",
+    layoutLabel: (name, tiles) => `${name}, ${tiles} tiles`,
+    layoutLocked: (chapter) => `from chapter ${chapter}`,
     resume: "Resume",
     nextLevel: "Next level",
     layouts: {

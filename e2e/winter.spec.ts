@@ -48,7 +48,7 @@ test.describe("im Advent", () => {
   });
 
   test("ein Sieg löst einen kurzen Schauer aus, aber nicht nach dem Neuladen", async ({ page }) => {
-    const { game, last } = almostWon({ type: "free", level: "medium" });
+    const { game, last } = almostWon({ type: "free", level: "medium", layoutId: "pagode" });
     await resume(page, game);
     for (const index of last) await tile(page, index).click();
     await expect(page.getByTestId("celebration")).toBeAttached();
