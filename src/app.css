@@ -67,6 +67,82 @@ html[data-season="winter"][data-theme="dark"] body {
     var(--bg);
 }
 
+/* Kosmetik: Tischfarben. Die Klasse `.swatch` zeigt dieselben Farben als Vorschau. */
+.swatch[data-table="felt"] {
+  --bg: #1f6f5c;
+}
+
+:root[data-table="wood"],
+.swatch[data-table="wood"] {
+  --bg: #6b4423;
+  --muted: #f3e6da;
+}
+
+:root[data-table="slate"],
+.swatch[data-table="slate"] {
+  --bg: #3d4f63;
+  --muted: #e2e9f2;
+}
+
+:root[data-table="plum"],
+.swatch[data-table="plum"] {
+  --bg: #6a2f55;
+  --muted: #f4e3ee;
+}
+
+:root[data-theme="dark"] .swatch[data-table="felt"] {
+  --bg: #1c2422;
+}
+
+:root[data-theme="dark"][data-table="wood"],
+:root[data-theme="dark"] .swatch[data-table="wood"] {
+  --bg: #3b2815;
+  --muted: #c4b3a3;
+  --surface: #553f2c;
+}
+
+:root[data-theme="dark"][data-table="slate"],
+:root[data-theme="dark"] .swatch[data-table="slate"] {
+  --bg: #1f2d47;
+  --muted: #a9b4c4;
+  --surface: #34456a;
+}
+
+:root[data-theme="dark"][data-table="plum"],
+:root[data-theme="dark"] .swatch[data-table="plum"] {
+  --bg: #3d1a34;
+  --muted: #c4abbb;
+  --surface: #582e4c;
+}
+
+/* Kosmetik: Steinränder. Die Wahl gilt auch im Weihnachtsdesign. */
+.swatch[data-tile-back="sand"] {
+  --tile-border: #9a8c63;
+  --tile-edge: #c4ad72;
+  --tile-edge-dark: #8f7a45;
+}
+
+:root[data-tile-back][data-tile-back="jade"],
+.swatch[data-tile-back="jade"] {
+  --tile-border: #4f8a72;
+  --tile-edge: #7fc4a4;
+  --tile-edge-dark: #3f8a6a;
+}
+
+:root[data-tile-back][data-tile-back="cherry"],
+.swatch[data-tile-back="cherry"] {
+  --tile-border: #a8665f;
+  --tile-edge: #ee9a90;
+  --tile-edge-dark: #a8463d;
+}
+
+:root[data-tile-back][data-tile-back="sea"],
+.swatch[data-tile-back="sea"] {
+  --tile-border: #5f7fa8;
+  --tile-edge: #9cc0ee;
+  --tile-edge-dark: #4a6fa5;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

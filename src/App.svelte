@@ -15,6 +15,7 @@
     rulesFor,
     type GameMode,
   } from "./lib/progression/catalog.ts";
+  import { DEFAULT_LOOK, wearable } from "./lib/progression/cosmetics.ts";
   import type { LevelId } from "./lib/progression/levels.ts";
   import { isChapterOpen, isLevelOpen, totalStars } from "./lib/progression/profile.ts";
   import { isFestive } from "./lib/season.ts";
@@ -72,6 +73,7 @@
 
   const t = $derived(TRANSLATIONS[settings.lang]);
   const festive = $derived(season && settings.festive);
+  const look = $derived(wearable(snapshot.profile, settings));
   const backupDue = $derived(isBackupDue(snapshot.profile, snapshot.backup, Date.now()));
   const game = $derived(snapshot.game);
   const mode = $derived(snapshot.mode);
@@ -265,12 +267,19 @@
   });
 
   $effect(() => {
-    document.documentElement.dataset.theme = settings.theme;
-    document.documentElement.lang = settings.lang;
-    if (festive) document.documentElement.dataset.season = "winter";
-    else delete document.documentElement.dataset.season;
-    const winter = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
-    themeColor?.setAttribute("content", festive ? winter : defaultThemeColor);
+    const root = document.documentElement;
+    root.dataset.theme = settings.theme;
+    root.lang = settings.lang;
+    if (festive) root.dataset.season = "winter";
+    else delete root.dataset.season;
+    // Der Standard hat keine Regel; im Winter bestimmt die Jahreszeit den Tisch.
+    if (!festive && look.table !== DEFAULT_LOOK.table) root.dataset.table = look.table;
+    else delete root.dataset.table;
+    if (look.tileBack !== DEFAULT_LOOK.tileBack) root.dataset.tileBack = look.tileBack;
+    else delete root.dataset.tileBack;
+    const background = getComputedStyle(root).getPropertyValue("--bg").trim();
+    const own = festive || root.dataset.table !== undefined;
+    themeColor?.setAttribute("content", own ? background : defaultThemeColor);
     saveSettings(settings);
   });
 </script>
@@ -381,6 +390,9 @@
       onresume={running ? () => open("game") : null}
       onbackup={() => open("backup")}
       due={backupDue}
+      {look}
+      winter={festive}
+      onlook={(kind, id) => Object.assign(settings, { [kind]: id })}
     />
   {:else if view === "backup"}
     <BackupPanel

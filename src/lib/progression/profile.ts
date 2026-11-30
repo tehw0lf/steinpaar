@@ -30,6 +30,8 @@ export interface Reward {
   /** neues Spielerlevel, falls es gestiegen ist */
   levelUp: number | null;
   bonuses: Help[];
+  /** neu freigeschaltete Kosmetik, z. B. "table:wood" */
+  unlocked?: string[];
 }
 
 export function emptyProfile(): Profile {

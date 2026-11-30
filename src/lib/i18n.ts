@@ -1,4 +1,5 @@
 import type { Dragon, EngineErrorCode, Face, Help, Suit, Wind } from "./engine/types.ts";
+import type { Kind, Requirement, TableId, TileBackId } from "./progression/cosmetics.ts";
 import type { LevelId } from "./progression/levels.ts";
 import type { ImportError } from "./storage/transfer.ts";
 
@@ -52,6 +53,12 @@ export interface Texts {
   darkTheme: string;
   switchLanguage: string;
   festiveDesign: string;
+  appearance: string;
+  lookKinds: Record<Kind, string>;
+  looks: Record<TableId | TileBackId, string>;
+  requirement: (requires: NonNullable<Requirement>) => string;
+  winterTable: string;
+  unlocked: (names: string) => string;
   sound: string;
   licenses: string;
   updateReady: string;
@@ -158,6 +165,22 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     darkTheme: "Dunkles Design",
     switchLanguage: "Switch to English",
     festiveDesign: "Weihnachtsdesign",
+    appearance: "Aussehen",
+    lookKinds: { table: "Tisch", tileBack: "Steinränder" },
+    looks: {
+      felt: "Filz",
+      wood: "Holz",
+      slate: "Schiefer",
+      plum: "Pflaume",
+      sand: "Sand",
+      jade: "Jade",
+      cherry: "Kirsche",
+      sea: "Meer",
+    },
+    requirement: (r) =>
+      "level" in r ? `ab Spielerlevel ${r.level}` : `30 Sterne in Kapitel ${r.chapter}`,
+    winterTable: "Solange das Weihnachtsdesign an ist, bleibt der Wintertisch.",
+    unlocked: (names) => `Neu freigeschaltet: ${names}`,
     sound: "Töne und Vibration",
     licenses: "Lizenzen",
     updateReady: "Neue Version verfügbar.",
@@ -274,6 +297,22 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     darkTheme: "Dark theme",
     switchLanguage: "Auf Deutsch wechseln",
     festiveDesign: "Christmas design",
+    appearance: "Appearance",
+    lookKinds: { table: "Table", tileBack: "Tile edges" },
+    looks: {
+      felt: "Felt",
+      wood: "Wood",
+      slate: "Slate",
+      plum: "Plum",
+      sand: "Sand",
+      jade: "Jade",
+      cherry: "Cherry",
+      sea: "Sea",
+    },
+    requirement: (r) =>
+      "level" in r ? `from player level ${r.level}` : `30 stars in chapter ${r.chapter}`,
+    winterTable: "The winter table stays while the Christmas design is on.",
+    unlocked: (names) => `Newly unlocked: ${names}`,
     sound: "Sound and vibration",
     licenses: "Licences",
     updateReady: "New version available.",
