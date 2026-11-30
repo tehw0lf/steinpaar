@@ -88,7 +88,10 @@ function isReward(value: unknown): value is Reward {
     isCount(value.xp) &&
     (value.levelUp === null || isCount(value.levelUp)) &&
     Array.isArray(value.bonuses) &&
-    value.bonuses.every((bonus) => BONUS_HELPS.some((help) => help === bonus))
+    value.bonuses.every((bonus) => BONUS_HELPS.some((help) => help === bonus)) &&
+    // fehlt in älteren Ständen; Unbekanntes zeigt die Oberfläche nicht an
+    (value.unlocked === undefined ||
+      (Array.isArray(value.unlocked) && value.unlocked.every((key) => typeof key === "string")))
   );
 }
 

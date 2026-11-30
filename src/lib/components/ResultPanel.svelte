@@ -2,6 +2,7 @@
   import type { GameState } from "../engine/types.ts";
   import { formatTime } from "../format.ts";
   import type { Texts } from "../i18n.ts";
+  import { COSMETICS, cosmeticKey } from "../progression/cosmetics.ts";
   import type { Level } from "../progression/levels.ts";
   import type { Reward } from "../progression/profile.ts";
   import { helpsUsed, score, slips, stars } from "../progression/scoring.ts";
@@ -32,6 +33,11 @@
   const won = $derived(game.status === "won");
   const earned = $derived(stars(game, rules));
   const left = $derived(game.removed.filter((r) => !r).length);
+  const unlocked = $derived(
+    [...COSMETICS.table, ...COSMETICS.tileBack]
+      .filter((item) => reward?.unlocked?.includes(cosmeticKey(item)))
+      .map((item) => t.looks[item.id]),
+  );
 </script>
 
 <section class="result" class:won aria-labelledby="result-title">
@@ -50,6 +56,7 @@
         {#if reward.bonuses.length}
           <p>{t.bonusGained(reward.bonuses.map((help) => t.helps[help]).join(", "))}</p>
         {/if}
+        {#if unlocked.length}<p>{t.unlocked(unlocked.join(", "))}</p>{/if}
       </div>
     {/if}
   {:else}

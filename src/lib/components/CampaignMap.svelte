@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Texts } from "../i18n.ts";
+  import type { Kind, Look } from "../progression/cosmetics.ts";
   import {
     CAMPAIGN,
     CHAPTERS,
@@ -15,6 +16,7 @@
     totalStars,
     type Profile,
   } from "../progression/profile.ts";
+  import Appearance from "./Appearance.svelte";
 
   let {
     profile,
@@ -24,6 +26,9 @@
     onresume,
     onbackup,
     due,
+    look,
+    winter,
+    onlook,
   }: {
     profile: Profile;
     t: Texts;
@@ -33,6 +38,9 @@
     onbackup: () => void;
     /** ungesicherter Fortschritt, an den erinnert werden soll */
     due: boolean;
+    look: Look;
+    winter: boolean;
+    onlook: (kind: Kind, id: string) => void;
   } = $props();
 
   const rank = $derived(playerLevel(profile.xp));
@@ -74,6 +82,7 @@
       <button class="secondary" onclick={onfree}>{t.freePlay}</button>
       <button class="secondary" onclick={onbackup}>{t.backup}</button>
     </div>
+    <Appearance {profile} {look} {winter} {t} onpick={onlook} />
   </section>
 
   {#each CHAPTERS as chapter (chapter.number)}

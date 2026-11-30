@@ -6,6 +6,7 @@ import { createGame, reduce } from "../engine/engine.ts";
 import { GENERATOR_VERSION } from "../engine/generator.ts";
 import { EngineError, type Action, type Command, type EngineErrorCode, type GameState } from "../engine/types.ts";
 import { campaignLevel, rulesFor, type GameMode } from "../progression/catalog.ts";
+import { newlyUnlocked } from "../progression/cosmetics.ts";
 import { applyWin, isLevelOpen, type Profile } from "../progression/profile.ts";
 import { score, stars } from "../progression/scoring.ts";
 import type { Backup, SaveData, SavedGame } from "../storage/schema.ts";
@@ -172,8 +173,9 @@ export class LocalAdapter implements GameAdapter {
     const earned = stars(this.state, level);
     if (earned === 0) return false;
     const result = applyWin(this.data.profile, level, earned, score(this.state, level));
+    const unlocked = newlyUnlocked(this.data.profile, result.profile);
     this.data.profile = result.profile;
-    game.reward = result.reward;
+    game.reward = unlocked.length ? { ...result.reward, unlocked } : result.reward;
     // Ab dem ersten Sieg gibt es etwas, das noch nicht gesichert ist.
     this.data.backup ??= { at: this.date(), xp: 0 };
     return true;

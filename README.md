@@ -41,6 +41,12 @@ chapters open with the total number of stars.
   at the same deal earns two stars at most.
 - No tile is dimmed or highlighted to show whether it is free.
 
+## Appearance
+
+Table colours and tile edge colours are unlocked by playing: the second of each
+at player level 3, the third at level 6, the fourth with all 30 stars of chapter 2.
+Tile faces never change. Pick them under "Appearance" on the map.
+
 ## Christmas design
 
 From the first Advent Sunday through 6 January the app dresses up for winter:
@@ -75,7 +81,7 @@ at the bottom of the map.
 German and English, light and dark theme. Progress and the running game are
 stored on the device only.
 
-Planned: cosmetics and more modes.
+Planned: more modes and layouts.
 
 ## Development
 

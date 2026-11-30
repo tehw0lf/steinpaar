@@ -1,7 +1,14 @@
 import { LANGS, type Lang } from "./i18n.ts";
+import {
+  DEFAULT_LOOK,
+  TABLE_IDS,
+  TILE_BACK_IDS,
+  type Look,
+} from "./progression/cosmetics.ts";
 import { LEVEL_IDS, type LevelId } from "./progression/levels.ts";
 
-export interface Settings {
+/** `table` und `tileBack` sind der Wunsch; angezeigt wird nur Freigeschaltetes */
+export interface Settings extends Look {
   theme: "light" | "dark";
   lang: Lang;
   /** zuletzt gewählte Stufe */
@@ -18,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   level: "medium",
   festive: true,
   sound: true,
+  ...DEFAULT_LOOK,
 };
 
 const KEY = "steinpaar-settings";
@@ -31,6 +39,8 @@ export function parseSettings(raw: string | null): Settings {
       level: LEVEL_IDS.find((l) => l === value?.level) ?? DEFAULT_SETTINGS.level,
       festive: value?.festive !== false,
       sound: value?.sound !== false,
+      table: TABLE_IDS.find((id) => id === value?.table) ?? DEFAULT_LOOK.table,
+      tileBack: TILE_BACK_IDS.find((id) => id === value?.tileBack) ?? DEFAULT_LOOK.tileBack,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

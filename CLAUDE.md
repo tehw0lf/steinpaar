@@ -73,6 +73,14 @@ about it. Tones are synthesised with the Web Audio API, no audio files. The audi
 context is created with the first tone, inside the gesture that caused it.
 Missing support must never break the game.
 
+## Cosmetics
+
+`progression/cosmetics.ts` derives unlocks from the profile; only the wish is
+stored in the settings, and `wearable` decides what shows. Colours are CSS
+variables in `app.css` (`data-table`, `data-tile-back` on `<html>`), the default
+has no rule. While the winter design is on it decides the table. A test checks
+the contrast of every table and edge colour in both themes.
+
 ## Season
 
 `season.ts` decides when the winter design shows; `data-season="winter"` on
