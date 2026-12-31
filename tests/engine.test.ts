@@ -5,6 +5,7 @@ import { createGame, reduce } from "../src/lib/engine/engine.ts";
 import { covers, generateDeal } from "../src/lib/engine/generator.ts";
 import { block } from "../src/lib/engine/layouts/block.ts";
 import { getLayout, LAYOUTS } from "../src/lib/engine/layouts/index.ts";
+import { createRandom } from "../src/lib/engine/rng.ts";
 import { isFree } from "../src/lib/engine/rules.ts";
 import { matches, matchKey, tileGroups } from "../src/lib/engine/tiles.ts";
 import { EngineError, type GameState, type Layout } from "../src/lib/engine/types.ts";
@@ -151,4 +152,38 @@ test("Reducer: wählen, abwählen, Fehlgriff, blockiert, Paar", () => {
   assert.throws(() => tap(matched, a), hasCode("tileRemoved"));
   assert.throws(() => tap(matched, -1), hasCode("unknownTile"));
   assert.throws(() => tap({ ...matched, status: "won" }, 0), hasCode("gameOver"));
+});
+
+/** Zweite Fassung der Frei-Regel über belegte Rasterzellen, unabhängig von `rules.ts`. */
+function freeByCells(layout: Layout, removed: readonly boolean[]): boolean[] {
+  const taken = new Set<string>();
+  layout.positions.forEach((p, i) => {
+    if (removed[i]) return;
+    for (const dx of [0, 1]) for (const dy of [0, 1]) taken.add(`${p.x + dx},${p.y + dy},${p.z}`);
+  });
+  const top = Math.max(...layout.positions.map((p) => p.z));
+  return layout.positions.map((p, i) => {
+    if (removed[i]) return false;
+    for (let z = p.z + 1; z <= top; z++) {
+      for (const dx of [0, 1]) {
+        for (const dy of [0, 1]) if (taken.has(`${p.x + dx},${p.y + dy},${z}`)) return false;
+      }
+    }
+    const side = (x: number) => [0, 1].some((dy) => taken.has(`${x},${p.y + dy},${p.z}`));
+    return !(side(p.x - 1) && side(p.x + 2));
+  });
+}
+
+test("frei ist genau, was unbedeckt und an einer Seite offen ist, auf jedem Brett", () => {
+  const random = createRandom(1);
+  for (const layout of LAYOUTS) {
+    for (let round = 0; round < 200; round++) {
+      const removed = layout.positions.map(() => random.int(200) < round);
+      assert.deepEqual(
+        layout.positions.map((_, i) => isFree(layout, removed, i)),
+        freeByCells(layout, removed),
+        `${layout.id}, Runde ${round}`,
+      );
+    }
+  }
 });

@@ -3,13 +3,14 @@
   import { isCovered, isFree } from "../engine/rules.ts";
   import type { GameState } from "../engine/types.ts";
   import { faceName, type Texts } from "../i18n.ts";
+  import { faceColor } from "./depth.ts";
   import TileFace from "./TileFace.svelte";
 
   let { game, t, ontap }: { game: GameState; t: Texts; ontap: (tile: number) => void } = $props();
 
   /** Seitenverhältnis eines Steins und Versatz je Ebene, relativ zur Breite */
   const RATIO = 4 / 3;
-  const LIFT = 0.17;
+  const LIFT = 0.1;
 
   let width = $state(0);
   let height = $state(0);
@@ -53,10 +54,12 @@
           style:left="{((p.x / 2) + (top - p.z) * LIFT) * tile}px"
           style:top="{((p.y / 2) * RATIO + (top - p.z) * LIFT) * tile}px"
           style:z-index={p.z * 1000 + p.y * 30 + p.x}
+          style:--level-face={faceColor(top - p.z)}
           aria-label={covered ? t.hiddenTile : faceName(t, game.faces[i])}
           aria-pressed={game.selected === i}
           data-tile={i}
           data-face={game.faces[i]}
+          data-z={p.z}
           data-free={isFree(layout, game.removed, i)}
           data-hinted={game.hinted?.includes(i) ? "true" : undefined}
           onclick={() => ontap(i)}
@@ -89,22 +92,23 @@
     height: calc(var(--tile) * 4 / 3);
     border: 1px solid var(--tile-border);
     border-radius: calc(var(--tile) * 0.14);
-    background: #fdf8e8;
+    --face: var(--level-face);
+    background: var(--face);
     box-shadow:
       calc(var(--tile) * 0.05) calc(var(--tile) * 0.05) 0 var(--tile-edge),
       calc(var(--tile) * 0.1) calc(var(--tile) * 0.1) 0 var(--tile-edge-dark),
-      calc(var(--tile) * 0.18) calc(var(--tile) * 0.18) 8px rgba(0, 0, 0, 0.4);
+      calc(var(--tile) * 0.14) calc(var(--tile) * 0.14) 6px rgba(0, 0, 0, 0.45);
     touch-action: manipulation;
   }
 
   .hinted {
-    background: #c8f2ff;
+    --face: #c8f2ff;
     outline: 3px dashed #0277bd;
     outline-offset: -3px;
   }
 
   .selected {
-    background: #ffe082;
+    --face: #ffe082;
     border-color: #b26a00;
     outline: 3px solid #b26a00;
     outline-offset: -3px;

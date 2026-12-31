@@ -6,11 +6,36 @@ test("kein Stein verrät, ob er frei ist", async ({ page }) => {
   const looks = await page.locator("[data-tile]").evaluateAll((tiles) =>
     tiles.map((el) => {
       const style = getComputedStyle(el);
-      return `${style.filter}|${style.opacity}|${style.backgroundColor}`;
+      return {
+        z: el.getAttribute("data-z")!,
+        free: el.getAttribute("data-free")!,
+        look: `${style.filter}|${style.opacity}|${style.backgroundColor}`,
+      };
     }),
   );
-  expect(new Set(looks).size).toBe(1);
+  // Die Helligkeit folgt allein der Ebene
+  const levels = new Set(looks.map((t) => t.z));
+  for (const z of levels) {
+    expect(new Set(looks.filter((t) => t.z === z).map((t) => t.look)).size).toBe(1);
+  }
+  expect(new Set(looks.map((t) => t.look)).size).toBe(levels.size);
+  expect(new Set(looks.map((t) => t.free)).size).toBe(2);
   await expect(page.getByRole("button", { name: /blockiert/ })).toHaveCount(0);
+});
+
+test("kein blockierter Stein lässt sich wählen", async ({ page }) => {
+  await startFree(page);
+  const blocked = await page
+    .locator('[data-free="false"]')
+    .evaluateAll((tiles) => tiles.map((el) => el.getAttribute("data-tile")!));
+  expect(blocked.length).toBeGreaterThan(0);
+  for (const index of blocked) {
+    // auch ganz verdeckte Steine, die kein Finger erreicht
+    await tile(page, index).dispatchEvent("click");
+    await expect(tile(page, index)).toHaveAttribute("aria-pressed", "false");
+  }
+  await expect(page.locator('[data-tile][aria-pressed="true"]')).toHaveCount(0);
+  await expect(counter(page)).toHaveText("96 Steine");
 });
 
 test("Hinweis, Zurück und Lupe verbrauchen ihr Budget", async ({ page }) => {
