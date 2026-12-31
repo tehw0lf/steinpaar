@@ -15,7 +15,8 @@ npm run lint && npm test && npm run build && npm run e2e
 
 - Free, no ads, no in-game purchases. Progression is earned, never bought.
 - No free help: selecting a tile never highlights its partner, and blocked tiles
-  are never dimmed.
+  are never dimmed. The shade of a tile face shows its level only
+  (`components/depth.ts`), never whether it is free.
 - Shuffle is never earned as a bonus; it comes from the level budget only.
 - Player data stays on the device. No server, no database, no tracking.
 - Own tile art and own layouts; nothing copied from existing mahjong games.
