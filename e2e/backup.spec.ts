@@ -1,7 +1,8 @@
+import type { Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { createExport } from "../src/lib/storage/transfer.ts";
 import { emptyProfile, type Profile } from "../src/lib/progression/profile.ts";
-import { load, saveData, savedGame } from "./helpers.ts";
+import { load, openLevels, openSettings, saveData, savedGame, toStart } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
 const profile: Profile = {
@@ -13,6 +14,11 @@ const profile: Profile = {
   },
 };
 
+async function openBackup(page: Page) {
+  await openSettings(page);
+  await page.getByRole("button", { name: "Sicherung", exact: true }).click();
+}
+
 const file = (text: string) => ({
   name: "steinpaar.json",
   mimeType: "application/json",
@@ -21,7 +27,7 @@ const file = (text: string) => ({
 
 test("Export lädt eine Datei herunter, die sich wieder einlesen lässt", async ({ page }) => {
   await load(page, saveData(null, profile));
-  await page.getByRole("button", { name: "Sicherung" }).click();
+  await openBackup(page);
   await expect(page.getByText("Noch nie gesichert")).toBeVisible();
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Datei speichern" }).click();
@@ -40,25 +46,27 @@ test("Export lädt eine Datei herunter, die sich wieder einlesen lässt", async 
   await expect(dialog).toContainText("Spielerlevel 2, 5 Sterne");
   await dialog.getByRole("button", { name: "Ersetzen" }).click();
   await expect(page.getByRole("status")).toContainText("Fortschritt übernommen");
-  await page.getByRole("button", { name: "Karte" }).click();
+  await toStart(page);
+  await openLevels(page);
   await expect(page.locator('[data-level="1-3"]')).toBeEnabled();
 });
 
 test("Abbrechen lässt den Stand und die Partie unverändert", async ({ page }) => {
   await load(page, saveData(savedGame({ type: "campaign", id: "1-1" }, 1)));
-  await page.getByRole("button", { name: "Sicherung" }).click();
+  await openBackup(page);
   await page.locator('input[type="file"]').setInputFiles(file(createExport(profile, 0)));
   const dialog = page.getByRole("dialog", { name: "Fortschritt ersetzen?" });
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(dialog).toBeHidden();
   await page.goBack();
   await expect(page.getByRole("button", { name: "Fortsetzen" })).toBeVisible();
-  await expect(page.locator('[data-level="1-2"]')).toBeDisabled();
+  await openLevels(page);
+  await expect(page.locator('[data-level="1-2"]')).toHaveCount(0);
 });
 
 test("beschädigte und fremde Dateien werden erklärt abgelehnt", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Sicherung" }).click();
+  await openBackup(page);
   const input = page.locator('input[type="file"]');
   const altered = createExport(profile, 0).replace('"xp":420', '"xp":999');
   for (const [content, message] of [
@@ -72,16 +80,20 @@ test("beschädigte und fremde Dateien werden erklärt abgelehnt", async ({ page 
   }
 });
 
-test("nach zwei Wochen erinnert die Karte an die Sicherung", async ({ page }) => {
+test("nach zwei Wochen erinnern Start und Einstellungen an die Sicherung", async ({ page }) => {
   const day = 24 * 60 * 60 * 1000;
   const before = new Date("2026-06-15T12:00:00").getTime() - 15 * day;
   await load(page, { ...saveData(null, profile), backup: { at: before, xp: 100 } });
+  await expect(page.getByRole("button", { name: /Fortschritt sichern/ })).toBeVisible();
+  await openSettings(page);
   await expect(page.getByText("seit über zwei Wochen nicht gesichert")).toBeVisible();
   await page.getByRole("button", { name: "Jetzt sichern" }).click();
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Datei speichern" }).click();
   await downloading;
-  await page.getByRole("button", { name: "Karte" }).click();
+  await toStart(page);
+  await expect(page.getByRole("button", { name: /Fortschritt sichern/ })).toHaveCount(0);
+  await openSettings(page);
   await expect(page.getByText("seit über zwei Wochen nicht gesichert")).toHaveCount(0);
 });
 
@@ -93,7 +105,7 @@ test("abgebrochenes Teilen gilt nicht als gesichert, geglücktes schon", async (
       ++calls === 1 ? Promise.reject(new DOMException("", "AbortError")) : Promise.resolve();
   });
   await load(page, saveData(null, profile));
-  await page.getByRole("button", { name: "Sicherung" }).click();
+  await openBackup(page);
   const share = page.getByRole("button", { name: "Teilen" });
   await share.click();
   await expect(page.getByText("Noch nie gesichert")).toBeVisible();

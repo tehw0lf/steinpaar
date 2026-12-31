@@ -49,11 +49,11 @@ export default defineConfig({
         // erzeugt mit `tools/screenshots.ts`
         screenshots: [
           {
-            src: "screenshots/karte.png",
+            src: "screenshots/start.png",
             sizes: "720x1440",
             type: "image/png",
             form_factor: "narrow",
-            label: "Levelkarte mit Kapiteln und Sternen",
+            label: "Start mit Spielen, Level, Modi und Einstellungen",
           },
           {
             src: "screenshots/brett.png",

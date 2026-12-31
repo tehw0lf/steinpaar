@@ -19,7 +19,6 @@
     onlayout,
     onpick,
     onstart,
-    oncancel,
   }: {
     t: Texts;
     profile: Profile;
@@ -30,7 +29,6 @@
     onpick: (level: LevelId) => void;
     /** Zeitangriff: Er hat keine Stufen */
     onstart: () => void;
-    oncancel: () => void;
   } = $props();
 
   const zen = $derived(kind === "zen");
@@ -98,7 +96,6 @@
         </button>
       {/each}
     {/if}
-    <button class="secondary" onclick={oncancel}>{t.map}</button>
   </section>
 </div>
 

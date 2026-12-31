@@ -21,7 +21,7 @@ const levels: Profile["levels"] = Object.fromEntries(
 const profile: Partial<Profile> = { xp: 900, levels };
 
 const browser = await chromium.launch();
-for (const name of ["karte", "brett"] as const) {
+for (const name of ["start", "brett"] as const) {
   const context = await browser.newContext({
     ...devices["Pixel 7"],
     viewport,
@@ -30,7 +30,7 @@ for (const name of ["karte", "brett"] as const) {
   });
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date(SUMMER));
-  if (name === "karte") await load(page, saveData(null, profile));
+  if (name === "start") await load(page, saveData(null, profile));
   else {
     const { game } = almostWon({ type: "campaign", id: "2-4" });
     const started = savedGame(game.mode, game.seed, { actions: game.actions.slice(0, 16) });

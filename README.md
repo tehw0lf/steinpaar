@@ -8,6 +8,13 @@ The game never points out the matching partner of a tile.
 
 Every deal can be solved, but not every order of moves leads there.
 
+## Screens
+
+The start screen has four buttons: **Play** resumes the running game or starts
+the next level, **Levels** lists the unlocked levels and the next goal, **Modes**
+holds Daily, free play, Zen and time attack, and **Settings** holds sound, design,
+language, appearance, backup and the legal links.
+
 ## Campaign
 
 Six chapters of ten levels, each chapter with its own layout of 72 to 144 tiles.
@@ -67,36 +74,37 @@ does not count. No XP and no bonuses.
 
 Table colours and tile edge colours are unlocked by playing: the second of each
 at player level 3, the third at level 6, the fourth with all 30 stars of chapter 2.
-Tile faces never change. Pick them under "Appearance" on the map.
+Tile faces never change. Pick them under "Appearance" in the settings.
 
 ## Christmas design
 
 From the first Advent Sunday through 6 January the app dresses up for winter:
 snow, a string of lights, icy tile edges and a short shower after a win. It can be
-switched off on the map, and follows the light and dark theme. Tile faces never
+switched off in the settings, and follows the light and dark theme. Tile faces never
 change.
 
 ## Sound
 
 Short tones, synthesised in the app, answer pairs, slips, helps and the end of a
 game; phones also vibrate briefly on a pair or a slip. Both are on by default and
-can be switched off together on the map.
+can be switched off together in the settings.
 
 ## Backup
 
-Progress lives on the device only. Under "Backup" it can be saved as a file and
+Progress lives on the device only. Under "Backup" in the settings it can be saved as a file and
 loaded again, for example after deleting the site data or on another device. A
 running game is not part of the file, and loading one replaces the progress after
-a confirmation. The map reminds you when new progress has not been saved for two
+a confirmation. The start screen reminds you when new progress has not been saved for two
 weeks. The checksum detects damaged files; it is no protection against editing
 your own progress.
 
 ## Installing and updates
 
 The installed app offers a shortcut to resume the running game. A new version is
-announced on the map and loaded only when you ask for it; during a game a dot on
-the map button is the only sign. The licences of the bundled libraries are linked
-at the bottom of the map, next to the imprint and privacy policy pages.
+announced outside a game and loaded only when you ask for it; during a game a dot
+on the menu button is the only sign. The licences of the bundled libraries are
+linked at the bottom of the settings, next to the imprint and privacy policy
+pages.
 
 ## Status
 

@@ -1,4 +1,4 @@
-import { almostWon, help, resume, savedGame, startFree, tile } from "./helpers.ts";
+import { almostWon, help, openSettings, resume, savedGame, startFree, tile } from "./helpers.ts";
 import { CHAPTERS } from "../src/lib/progression/catalog.ts";
 import { expect, test } from "./test.ts";
 
@@ -8,6 +8,8 @@ const season = (page: { locator: (s: string) => { getAttribute: (n: string) => P
 test("außerhalb der Weihnachtszeit gibt es weder Design noch Schalter", async ({ page }) => {
   await page.goto("/");
   expect(await season(page)).toBeNull();
+  await openSettings(page);
+  await expect(page.getByRole("button", { name: /Töne/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Weihnachtsdesign" })).toHaveCount(0);
   await expect(page.getByTestId("snow")).toHaveCount(0);
 });
@@ -22,6 +24,7 @@ test.describe("im Advent", () => {
     await expect(page.getByTestId("garland")).toBeVisible();
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#dce9f7");
 
+    await openSettings(page);
     const toggle = page.getByRole("button", { name: "Weihnachtsdesign" });
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await toggle.click();

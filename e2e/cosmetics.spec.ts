@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { almostWon, load, resume, saveData, tile } from "./helpers.ts";
+import { almostWon, load, openSettings, resume, saveData, tile } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
 const item = (page: Page, key: string) => page.locator(`[data-look="${key}"]`);
@@ -7,6 +7,8 @@ const root = (page: Page) => page.locator("html");
 const themeColor = (page: Page) => page.locator('meta[name="theme-color"]');
 
 async function openAppearance(page: Page) {
+  // nach einem Neuladen stehen die Einstellungen noch offen
+  await openSettings(page);
   await page.locator("summary", { hasText: "Aussehen" }).click();
 }
 

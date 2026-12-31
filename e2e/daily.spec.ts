@@ -1,6 +1,17 @@
 import type { Page } from "@playwright/test";
 import { dailyDeal } from "../src/lib/progression/daily.ts";
-import { almostWon, counter, freePair, load, resume, saveData, tile } from "./helpers.ts";
+import {
+  almostWon,
+  counter,
+  freePair,
+  load,
+  openLevels,
+  openModes,
+  resume,
+  saveData,
+  tile,
+  toStart,
+} from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
 /** der feste Tag der Tests */
@@ -16,10 +27,11 @@ const yesterday = { lastDate: "2026-06-14", streak: 1, bestStreak: 4, attempted:
 
 test("Daily ist erst ab Kapitel 2 offen", async ({ page }) => {
   await page.goto("/");
+  await openModes(page);
   await expect(card(page)).toBeDisabled();
   await expect(card(page)).toContainText("ab Kapitel 2");
   await page.goto("/?daily");
-  await expect(card(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Spielen/ })).toBeVisible();
 });
 
 test("ein gelöster Versuch verlängert die Serie", async ({ page }) => {
@@ -29,32 +41,37 @@ test("ein gelöster Versuch verlängert die Serie", async ({ page }) => {
   for (const index of last) await tile(page, index).click();
   await expect(page.getByText("Daily gelöst! Serie: 2 Tage")).toBeVisible();
   await expect(page.getByRole("button", { name: "Neue Verteilung" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Karte" }).last().click();
+  await toStart(page);
+  await openModes(page);
   await expect(card(page)).toContainText("Heute gelöst");
   await expect(card(page)).toContainText("Serie: 2 Tage · beste: 4");
 });
 
 test("ab dem ersten Zug zählt der Versuch; danach ist es Übung", async ({ page }) => {
   await load(page, saveData(null, { levels, daily: yesterday }));
+  await openModes(page);
   await expect(card(page)).toContainText("Heute noch offen");
   await card(page).click();
   await expect(page.locator("header")).toContainText("Daily · ");
   const tiles = await counter(page).textContent();
   for (const index of await freePair(page)) await tile(page, index).click();
-  await page.getByRole("button", { name: "Karte" }).click();
+  await toStart(page);
+  await openModes(page);
   await expect(card(page)).toContainText("Dein Versuch läuft");
 
   // Wieder antippen setzt fort
   await card(page).click();
   await expect(counter(page)).not.toHaveText(tiles!);
-  await page.getByRole("button", { name: "Karte" }).click();
+  await toStart(page);
 
+  await openLevels(page);
   await page.locator('[data-level="1-1"]').click();
   await expect(page.getByRole("alertdialog").or(page.getByRole("dialog"))).toContainText(
     "zählt dann als nicht gelöst",
   );
   await page.getByRole("button", { name: "Verwerfen" }).click();
-  await page.getByRole("button", { name: "Karte" }).click();
+  await toStart(page);
+  await openModes(page);
   await expect(card(page)).toContainText("Heute nicht gelöst");
   await expect(card(page)).toContainText("Serie: 0 Tage");
 });

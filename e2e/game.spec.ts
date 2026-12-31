@@ -1,5 +1,5 @@
 import { expect, SUMMER, test } from "./test.ts";
-import { almostWon, counter, help, resume, startFree, stuck, tile } from "./helpers.ts";
+import { almostWon, counter, help, resume, startFree, stuck, tile, toStart } from "./helpers.ts";
 
 test("kein Stein verrät, ob er frei ist", async ({ page }) => {
   await startFree(page, "Leicht");
@@ -79,7 +79,7 @@ test.describe("Spielzeit", () => {
     const timer = page.getByTestId("timer");
     await page.clock.runFor(3000);
     await expect(timer).toHaveText("0:03");
-    await page.getByRole("button", { name: "Karte" }).click();
+    await toStart(page);
     await page.clock.runFor(60_000);
     await page.getByRole("button", { name: "Fortsetzen" }).click();
     await expect(timer).toHaveText("0:03");
