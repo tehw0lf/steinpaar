@@ -5,10 +5,12 @@ import {
   freePair,
   help,
   load,
+  openModes,
   resume,
   saveData,
   stuck,
   tile,
+  toStart,
 } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
@@ -16,6 +18,7 @@ const board = (page: Page, id: string) => page.locator(`[data-layout="${id}"]`);
 
 async function startZen(page: Page, level = "Schwer") {
   await page.goto("/");
+  await openModes(page);
   await page.getByRole("button", { name: "Zen", exact: true }).click();
   await page.getByRole("button", { name: level }).click();
   await expect(counter(page)).toHaveText("96 Steine");
@@ -45,6 +48,7 @@ test("Zen: keine Uhr, Zurück unbegrenzt", async ({ page }) => {
 
 test("Brettwahl: gesperrte Bretter nennen ihr Kapitel, die Wahl bleibt", async ({ page }) => {
   await page.goto("/");
+  await openModes(page);
   await page.getByRole("button", { name: "Freies Spiel" }).click();
   await expect(board(page, "pagode")).toHaveAttribute("aria-pressed", "true");
   await expect(board(page, "bruecke")).toBeDisabled();
@@ -52,7 +56,8 @@ test("Brettwahl: gesperrte Bretter nennen ihr Kapitel, die Wahl bleibt", async (
   await board(page, "garten").click();
   await page.getByRole("button", { name: "Mittel" }).click();
   await expect(counter(page)).toHaveText("72 Steine");
-  await page.getByRole("button", { name: "Karte" }).click();
+  await toStart(page);
+  await openModes(page);
   await page.getByRole("button", { name: "Zen", exact: true }).click();
   await expect(board(page, "garten")).toHaveAttribute("aria-pressed", "true");
 });
@@ -87,6 +92,7 @@ for (const [lang, level] of [
     await load(page, saveData(null, { xp: 0, levels: allStars() }));
     await page.evaluate((l) => localStorage.setItem("steinpaar-settings", JSON.stringify({ lang: l })), lang);
     await page.reload();
+    await page.getByRole("button", { name: lang === "de" ? "Modi" : "Modes" }).click();
     await page.getByRole("button", { name: lang === "de" ? "Freies Spiel" : "Free play" }).click();
     await board(page, "terrassen").click();
     await page.getByRole("button", { name: level }).click();

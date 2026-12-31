@@ -18,7 +18,6 @@
     onexport,
     onsaved,
     onimport,
-    onmap,
   }: {
     profile: Profile;
     backup: Backup | null;
@@ -27,7 +26,6 @@
     onexport: () => { text: string; backup: Backup };
     onsaved: (backup: Backup) => void;
     onimport: (profile: Profile) => boolean;
-    onmap: () => void;
   } = $props();
 
   type Message = { error: ImportError } | { done: "exported" | "shared" | "imported" };
@@ -119,7 +117,6 @@
     </p>
   {/if}
   <p class="storage">{t.storageState[storage]}</p>
-  <button class="secondary" onclick={onmap}>{t.map}</button>
 </section>
 
 {#if pending}

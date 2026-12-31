@@ -21,6 +21,12 @@ npm run lint && npm test && npm run build && npm run e2e
 - Player data stays on the device. No server, no database, no tracking.
 - Own tile art and own layouts; nothing copied from existing mahjong games.
 
+## Screens
+
+The start screen has four buttons and fits a 320 × 640 viewport without
+scrolling; new entries go into Levels, Modes or Settings. The level list shows
+unlocked levels only, plus one line for the next locked chapter.
+
 ## Architecture
 
 The UI changes a game only through the `GameAdapter` interface. It reads
@@ -119,7 +125,7 @@ after the player asked for it, also when a second tab switched the version.
 Vite writes `licenses.txt` for the bundled packages; `tools/vite-licenses.ts`
 appends the Workbox runtime of the service worker. A browser test compares the
 list with the built runtime. Rerun `tools/screenshots.ts` after visible changes
-to the map or the board.
+to the start screen or the board.
 
 ## Security headers
 

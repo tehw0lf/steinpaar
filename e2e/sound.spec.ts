@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { counter, freePair, startFree, tile } from "./helpers.ts";
+import { counter, freePair, openSettings, startFree, tile, toStart } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
 const toggle = (page: Page) => page.getByRole("button", { name: "Töne und Vibration" });
@@ -36,10 +36,12 @@ test("ein Paar klingt und vibriert", async ({ page }) => {
 test("abgeschaltet bleibt es still, auch nach dem Neuladen", async ({ page }) => {
   await listen(page);
   await page.goto("/");
+  await openSettings(page);
   await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
   await toggle(page).click();
   await page.reload();
   await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
+  await toStart(page);
   await startFree(page);
   await clearPair(page);
   expect(await heard(page)).toEqual({ tones: 0, buzzes: 0 });

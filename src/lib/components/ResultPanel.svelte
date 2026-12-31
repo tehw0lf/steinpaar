@@ -19,7 +19,7 @@
     onnext,
     onretry,
     onnew,
-    onmap,
+    onmenu,
   }: {
     game: GameState;
     rules: Level;
@@ -37,7 +37,7 @@
     onretry: () => void;
     /** `null`: Es gibt keine neue Verteilung (Tagesbrett) */
     onnew: (() => void) | null;
-    onmap: () => void;
+    onmenu: () => void;
   } = $props();
 
   const won = $derived(game.status === "won");
@@ -120,7 +120,7 @@
     {#if onnext}<button class="primary" onclick={onnext}>{t.nextLevel}</button>{/if}
     {#if !won}<button class="primary" onclick={onretry}>{t.retry}</button>{/if}
     {#if onnew}<button class="secondary" onclick={onnew}>{t.newDeal}</button>{/if}
-    <button class="secondary" onclick={onmap}>{t.map}</button>
+    <button class="secondary" onclick={onmenu}>{t.menu}</button>
   </div>
 </section>
 

@@ -16,8 +16,18 @@ export const tile = (page: Page, index: number | string) => page.locator(`[data-
 export const help = (page: Page, name: string) => page.locator(`[data-help="${name}"]`);
 export const counter = (page: Page) => page.getByTestId("tiles-left");
 
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+/** Vom Start in die Levelauswahl, die Modi oder die Einstellungen. */
+export const openLevels = (page: Page) => button(page, "Level").click();
+export const openModes = (page: Page) => button(page, "Modi").click();
+/** Der Name trägt auch den Hinweis auf eine fällige Sicherung. */
+export const openSettings = (page: Page) =>
+  page.getByRole("button", { name: /^Einstellungen/ }).click();
+export const toStart = (page: Page) => button(page, "Menü").last().click();
+
 export async function startFree(page: Page, level = "Mittel") {
   await page.goto("/");
+  await openModes(page);
   await page.getByRole("button", { name: "Freies Spiel" }).click();
   await page.getByRole("button", { name: level }).click();
   await expect(counter(page)).toHaveText("96 Steine");

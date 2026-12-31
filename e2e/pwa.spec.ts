@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "./test.ts";
-import { counter, load, saveData, savedGame } from "./helpers.ts";
+import { counter, load, openModes, openSettings, saveData, savedGame } from "./helpers.ts";
 import { serveBuild } from "./server.ts";
 
 test("Lizenzhinweise nennen Svelte und jedes Workbox-Paket des Builds", async ({ request }) => {
@@ -18,13 +18,14 @@ test("Lizenzhinweise nennen Svelte und jedes Workbox-Paket des Builds", async ({
   for (const name of used) expect(text).toContain(`## workbox-${name} - `);
 });
 
-test("der Link auf der Karte zeigt die Lizenzen auch offline", async ({ page, context }) => {
+test("der Link in den Einstellungen zeigt die Lizenzen auch offline", async ({ page, context }) => {
   await page.goto("/");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
   await page.reload();
   await context.setOffline(true);
+  await openSettings(page);
   const opened = context.waitForEvent("page");
   await page.getByRole("link", { name: "Lizenzen" }).click();
   await expect((await opened).locator("body")).toContainText("workbox-core");
@@ -39,9 +40,9 @@ test("die Verknüpfung „Fortsetzen“ öffnet die laufende Partie", async ({ p
   await expect(page.getByRole("button", { name: "Fortsetzen" })).toBeVisible();
 });
 
-test("ohne laufende Partie führt „Fortsetzen“ zur Karte", async ({ page }) => {
+test("ohne laufende Partie führt „Fortsetzen“ zum Start", async ({ page }) => {
   await page.goto("/?continue");
-  await expect(page.getByRole("button", { name: "Freies Spiel" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Spielen/ })).toBeVisible();
 });
 
 test("Manifest mit ID, Verknüpfung und Screenshots in den genannten Größen", async ({ request }) => {
@@ -66,6 +67,7 @@ test("eine neue Version wird angeboten und erst auf Wunsch geladen", async ({ pa
     });
     // Erst eine vom Service Worker gesteuerte Seite erkennt eine neue Version
     await page.reload();
+    await openModes(page);
     await page.getByRole("button", { name: "Freies Spiel" }).click();
     await page.getByRole("button", { name: "Mittel" }).click();
 
@@ -74,12 +76,12 @@ test("eine neue Version wird angeboten und erst auf Wunsch geladen", async ({ pa
       (window as unknown as { marker: boolean }).marker = true;
       await (await navigator.serviceWorker.getRegistration())!.update();
     });
-    const map = page.getByRole("button", { name: "Karte" });
-    await expect(map).toHaveAccessibleDescription(/Neue Version/);
+    const menu = page.getByRole("button", { name: "Menü" });
+    await expect(menu).toHaveAccessibleDescription(/Neue Version/);
     await expect(counter(page)).toHaveText("96 Steine");
     expect(await page.evaluate(() => "marker" in window)).toBe(true);
 
-    await map.click();
+    await menu.click();
     await page.getByRole("button", { name: "Neu laden" }).click();
     await page.waitForFunction(() => !("marker" in window));
     await expect(page.getByRole("button", { name: "Fortsetzen" })).toBeVisible();

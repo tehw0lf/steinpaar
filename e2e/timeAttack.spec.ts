@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { TIME_ATTACK_CLOCK } from "../src/lib/progression/timeAttack.ts";
-import { almostWon, counter, load, resume, saveData, savedGame } from "./helpers.ts";
+import { almostWon, counter, load, openModes, resume, saveData, savedGame } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
 const mode = { type: "timeAttack", layoutId: "pagode" } as const;
@@ -16,12 +16,14 @@ const levels = Object.fromEntries(
 
 test("der Zeitangriff ist erst ab Kapitel 3 offen", async ({ page }) => {
   await page.goto("/");
+  await openModes(page);
   await expect(open(page)).toBeDisabled();
   await expect(open(page)).toContainText("ab Kapitel 3");
 });
 
 test("Brett wählen und los: Die Zeit läuft rückwärts", async ({ page }) => {
   await load(page, saveData(null, { levels, timeAttack: { pagode: 65_000 } }));
+  await openModes(page);
   await open(page).click();
   await expect(page.getByText("Start mit 1:30")).toBeVisible();
   await expect(page.locator('[data-layout="pagode"]')).toContainText("Beste 1:05");

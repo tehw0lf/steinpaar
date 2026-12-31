@@ -20,7 +20,12 @@
   import { currentStreak, dailyStatus, localDate } from "./lib/progression/daily.ts";
   import type { LevelId } from "./lib/progression/levels.ts";
   import { isLayoutOpen, isModeOpen } from "./lib/progression/modes.ts";
-  import { isChapterOpen, isLevelOpen, totalStars } from "./lib/progression/profile.ts";
+  import {
+    isChapterOpen,
+    isLevelOpen,
+    playerLevel,
+    totalStars,
+  } from "./lib/progression/profile.ts";
   import { isFestive } from "./lib/season.ts";
   import { loadSettings, saveSettings } from "./lib/settings.ts";
   import { createFeedback } from "./lib/sounds.ts";
@@ -33,12 +38,26 @@
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
   import Garland from "./lib/components/Garland.svelte";
   import LevelPicker from "./lib/components/LevelPicker.svelte";
+  import Modes from "./lib/components/Modes.svelte";
   import ResultPanel from "./lib/components/ResultPanel.svelte";
   import Reveal from "./lib/components/Reveal.svelte";
+  import Settings from "./lib/components/Settings.svelte";
   import Snow from "./lib/components/Snow.svelte";
+  import Start from "./lib/components/Start.svelte";
   import Toolbar from "./lib/components/Toolbar.svelte";
 
-  type View = "map" | "free" | "zen" | "timeAttack" | "game" | "backup";
+  const VIEWS = [
+    "start",
+    "levels",
+    "modes",
+    "settings",
+    "free",
+    "zen",
+    "timeAttack",
+    "game",
+    "backup",
+  ] as const;
+  type View = (typeof VIEWS)[number];
   interface Question {
     title: string;
     text: string;
@@ -55,7 +74,7 @@
   const feedback = createFeedback();
   let settings = $state(loadSettings());
   let snapshot = $state.raw<Snapshot>(null!);
-  let view = $state<View>("map");
+  let view = $state<View>("start");
   let question = $state.raw<Question | null>(null);
   let error = $state<EngineErrorCode | null>(null);
   /** Lupe gewählt, wartet auf einen Stein */
@@ -130,6 +149,16 @@
     return t.locked(needed - totalStars(snapshot.profile));
   });
 
+  /** erstes offenes, noch nicht gewonnenes Level */
+  const frontier = $derived(
+    CAMPAIGN.find((l) => !(l.id in snapshot.profile.levels) && isLevelOpen(snapshot.profile, l)),
+  );
+  /** was „Spielen“ auf dem Start beginnt */
+  const upNext = $derived.by(() => {
+    if (running) return `${t.resume}: ${title}`;
+    return frontier ? `${t.layouts[frontier.layoutId]} ${frontier.number}` : t.chooseToPlay;
+  });
+
   function reveal(faces: Face[] | null) {
     clearTimeout(revealTimer);
     revealed = faces;
@@ -141,7 +170,7 @@
     adapter.subscribe((next) => {
       snapshot = next;
       // z. B. wenn ein zweiter Tab die Websitedaten gelöscht hat
-      if (view === "game" && !next.game) view = "map";
+      if (view === "game" && !next.game) view = "start";
       error = null;
       now = adapter.elapsed();
       // noch innerhalb der Geste, die den Zug ausgelöst hat
@@ -189,23 +218,24 @@
   }
 
   /**
-   * Der Verlauf hat höchstens einen Eintrag über der Karte, damit die
-   * Zurück-Taste immer zu ihr führt.
+   * Der Verlauf hat höchstens einen Eintrag über dem Start, damit die
+   * Zurück-Taste immer zu ihm führt.
    */
-  function open(next: Exclude<View, "map">) {
+  function open(next: Exclude<View, "start">) {
     if (history.state?.view) history.replaceState({ view: next }, "");
     else history.pushState({ view: next }, "");
     show(next);
   }
 
-  function toMap() {
+  function toStart() {
     if (history.state?.view) history.back();
-    else show("map");
+    else show("start");
   }
 
   function restoreView() {
-    const wanted = (history.state?.view ?? "map") as View;
-    show(wanted === "game" && !snapshot.game ? "map" : wanted);
+    // ein Eintrag aus einer älteren Version führt zum Start
+    const wanted = VIEWS.find((v) => v === history.state?.view) ?? "start";
+    show(wanted === "game" && !snapshot.game ? "start" : wanted);
   }
   /** Verknüpfungen „Fortsetzen“ und „Daily“ aus dem Manifest */
   function start() {
@@ -234,6 +264,12 @@
       confirm: t.discard,
       yes: () => begin(chosen),
     };
+  }
+
+  function play() {
+    if (running) open("game");
+    else if (frontier) begin({ type: "campaign", id: frontier.id });
+    else open("levels");
   }
 
   function chooseLevel(id: string) {
@@ -360,49 +396,13 @@
       class:update={updateReady}
       title={updateReady ? t.updateReady : undefined}
       aria-describedby={updateReady ? "update-hint" : undefined}
-      onclick={toMap}
+      onclick={toStart}
     >
-      {t.map}
+      {t.menu}
     </button>
     {#if updateReady}<span id="update-hint" hidden>{t.updateReady}</span>{/if}
-  {:else}
-    {#if season}
-      <button
-        class="secondary toggle"
-        aria-label={t.festiveDesign}
-        aria-pressed={settings.festive}
-        onclick={() => (settings.festive = !settings.festive)}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" />
-        </svg>
-      </button>
-    {/if}
-    <button
-      class="secondary toggle"
-      aria-label={t.sound}
-      aria-pressed={settings.sound}
-      onclick={() => (settings.sound = !settings.sound)}
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M4 9h4l5-4v14l-5-4H4Z" />
-        <path d={settings.sound ? "M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" : "m16 9 6 6m0-6-6 6"} />
-      </svg>
-    </button>
-    <button
-      class="secondary"
-      aria-label={settings.theme === "light" ? t.darkTheme : t.lightTheme}
-      onclick={() => (settings.theme = settings.theme === "light" ? "dark" : "light")}
-    >
-      {settings.theme === "light" ? "☾" : "☀"}
-    </button>
-    <button
-      class="secondary"
-      aria-label={t.switchLanguage}
-      onclick={() => (settings.lang = settings.lang === "de" ? "en" : "de")}
-    >
-      {settings.lang === "de" ? "EN" : "DE"}
-    </button>
+  {:else if view !== "start"}
+    <button class="secondary" onclick={toStart}>{t.menu}</button>
   {/if}
 </header>
 
@@ -431,22 +431,40 @@
     </p>
   {/if}
 
-  {#if view === "map"}
-    <CampaignMap
+  {#if view === "start"}
+    <Start
+      {t}
+      standing={t.standing(playerLevel(snapshot.profile.xp).level, totalStars(snapshot.profile))}
+      next={upNext}
+      due={backupDue}
+      onplay={play}
+      onlevels={() => open("levels")}
+      onmodes={() => open("modes")}
+      onsettings={() => open("settings")}
+    />
+  {:else if view === "levels"}
+    <CampaignMap profile={snapshot.profile} {t} onlevel={(chosen) => chooseLevel(chosen.id)} />
+  {:else if view === "modes"}
+    <Modes
       profile={snapshot.profile}
       {t}
-      onlevel={(chosen) => chooseLevel(chosen.id)}
+      {daily}
+      ondaily={chooseDaily}
       onfree={() => open("free")}
       onzen={() => open("zen")}
       ontimeattack={() => open("timeAttack")}
-      {daily}
-      ondaily={chooseDaily}
-      onresume={running ? () => open("game") : null}
-      onbackup={() => open("backup")}
-      due={backupDue}
+    />
+  {:else if view === "settings"}
+    <Settings
+      {settings}
+      profile={snapshot.profile}
       {look}
+      {season}
       winter={festive}
-      onlook={(kind, id) => Object.assign(settings, { [kind]: id })}
+      due={backupDue}
+      {t}
+      onchange={(change) => Object.assign(settings, change)}
+      onbackup={() => open("backup")}
     />
   {:else if view === "backup"}
     <BackupPanel
@@ -457,7 +475,6 @@
       onexport={() => adapter.exportProgress()}
       onsaved={(backup) => adapter.markBackedUp(backup)}
       onimport={(profile) => adapter.importProgress(profile)}
-      onmap={toMap}
     />
   {:else if view === "free" || view === "zen" || view === "timeAttack"}
     {@const type = view}
@@ -470,7 +487,6 @@
       onlayout={(id) => (settings.layout = id)}
       onpick={(chosen) => type !== "timeAttack" && chooseBoard(type, chosen)}
       onstart={chooseTimeAttack}
-      oncancel={toMap}
     />
   {:else if game && mode && rules}
     {#if game.status !== "won"}
@@ -500,7 +516,7 @@
         onnext={nextOpen ? () => begin({ type: "campaign", id: following!.id }) : null}
         onretry={() => adapter.retry()}
         onnew={mode.type === "daily" ? null : () => begin(mode)}
-        onmap={toMap}
+        onmenu={toStart}
       />
     {:else}
       {#if game.status === "stuck"}
@@ -546,22 +562,6 @@
 
   h1 {
     font-size: 1.15rem;
-  }
-
-  .toggle svg {
-    display: block;
-    width: 22px;
-    height: 22px;
-    margin: auto;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .toggle[aria-pressed="false"] {
-    opacity: 0.55;
   }
 
   .title p {

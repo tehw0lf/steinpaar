@@ -9,8 +9,15 @@ export type Lang = (typeof LANGS)[number];
 
 export interface Texts {
   newDeal: string;
-  map: string;
-  mapTitle: string;
+  menu: string;
+  play: string;
+  chooseToPlay: string;
+  levelsTitle: string;
+  modes: string;
+  settings: string;
+  backupHint: string;
+  on: string;
+  off: string;
   freePlay: string;
   daily: string;
   dailyStatus: Record<DailyStatus, string>;
@@ -41,7 +48,7 @@ export interface Texts {
   chapterTitle: (n: number, name: string) => string;
   starCount: (n: number, of: number) => string;
   locked: (missing: number) => string;
-  levelLabel: (id: string, stars: number, open: boolean) => string;
+  levelLabel: (id: string, stars: number) => string;
   playerLevel: (n: number) => string;
   experience: (into: number, needed: number) => string;
   inventory: string;
@@ -122,8 +129,15 @@ export interface Texts {
 export const TRANSLATIONS: Record<Lang, Texts> = {
   de: {
     newDeal: "Neue Verteilung",
-    map: "Karte",
-    mapTitle: "Kampagne",
+    menu: "Menü",
+    play: "Spielen",
+    chooseToPlay: "Level wählen",
+    levelsTitle: "Level",
+    modes: "Modi",
+    settings: "Einstellungen",
+    backupHint: "Fortschritt sichern",
+    on: "An",
+    off: "Aus",
     freePlay: "Freies Spiel",
     daily: "Daily",
     dailyStatus: {
@@ -170,8 +184,7 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     chapterTitle: (n, name) => `Kapitel ${n}: ${name}`,
     starCount: (n, of) => `${n} von ${of} Sternen`,
     locked: (missing) => `Gesperrt: noch ${missing} ${missing === 1 ? "Stern" : "Sterne"}`,
-    levelLabel: (id, stars, open) =>
-      `Level ${id}, ${open ? `${stars} von 3 Sternen` : "gesperrt"}`,
+    levelLabel: (id, stars) => `Level ${id}, ${stars} von 3 Sternen`,
     playerLevel: (n) => `Spielerlevel ${n}`,
     experience: (into, needed) => `${into} / ${needed} XP`,
     inventory: "Bonusvorrat",
@@ -289,8 +302,15 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
   },
   en: {
     newDeal: "New deal",
-    map: "Map",
-    mapTitle: "Campaign",
+    menu: "Menu",
+    play: "Play",
+    chooseToPlay: "Choose a level",
+    levelsTitle: "Levels",
+    modes: "Modes",
+    settings: "Settings",
+    backupHint: "Back up your progress",
+    on: "On",
+    off: "Off",
     freePlay: "Free play",
     daily: "Daily",
     dailyStatus: {
@@ -337,7 +357,7 @@ export const TRANSLATIONS: Record<Lang, Texts> = {
     chapterTitle: (n, name) => `Chapter ${n}: ${name}`,
     starCount: (n, of) => `${n} of ${of} stars`,
     locked: (missing) => `Locked: ${missing} more ${missing === 1 ? "star" : "stars"}`,
-    levelLabel: (id, stars, open) => `Level ${id}, ${open ? `${stars} of 3 stars` : "locked"}`,
+    levelLabel: (id, stars) => `Level ${id}, ${stars} of 3 stars`,
     playerLevel: (n) => `Player level ${n}`,
     experience: (into, needed) => `${into} / ${needed} XP`,
     inventory: "Bonus stock",
